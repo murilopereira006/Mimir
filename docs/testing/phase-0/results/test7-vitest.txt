@@ -1,0 +1,20 @@
+
+ RUN  v5.1.2 /tmp/mimir/experiments/phase-0/sync
+
+ ✓ test/sync.test.ts > phase 0, test 7: synchronisation conflicts > keeps both versions of a comment edited on two devices 36ms
+ ✓ test/sync.test.ts > phase 0, test 7: synchronisation conflicts > delete on one device and edit on the other leaves it in the trash with the new text 25ms
+ ✓ test/sync.test.ts > phase 0, test 7: synchronisation conflicts > same final state when every batch is sent three times 17ms
+ ✓ test/sync.test.ts > phase 0, test 7: synchronisation conflicts > corrects a clock one year ahead and loses nothing from a clock one year behind 15ms
+ ✓ test/sync.test.ts > phase 0, test 7: synchronisation conflicts > does not duplicate when the response is lost after the write 13ms
+ ✓ test/sync.test.ts > phase 0, test 7: synchronisation conflicts > a device offline past the trash retention does not bring removed items back 35ms
+ ✓ test/sync.test.ts > phase 0, test 7: synchronisation conflicts > keeps the more private visibility on concurrent edits and merges other fields 28ms
+stdout | test/sync.test.ts > phase 0, test 7: the five protocol properties on random sequences > holds on 10000 random sequences
+{"sequences":10000,"operations":35371}
+
+ ✓ test/sync.test.ts > phase 0, test 7: the five protocol properties on random sequences > holds on 10000 random sequences 187443ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  01:20:40
+   Duration  187.85s (tests 100%)
+
