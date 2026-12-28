@@ -1,0 +1,23 @@
+{
+  "name": "@mimir-phase0/android-app",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "setup:android": "npm run build && node setup-android.mjs && cap sync android",
+    "sync": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capgo/capacitor-native-audio": "9.0.1",
+    "dompurify": "3.5.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}
