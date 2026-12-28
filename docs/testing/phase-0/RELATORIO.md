@@ -1,6 +1,6 @@
 # Fase 0: relatório
 
-27/12/2026. **A fase 0 não está concluída.** Tudo que roda sem aparelho e sem ouvido humano foi feito. Nenhum teste foi executado em Android nem no Ryzen.
+27/12/2026. **A fase 0 não está concluída.** O APK de debug já compila no computador do Murilo, mas nenhum teste foi executado num aparelho Android nem no Ryzen.
 
 ## 1. Situação dos sete testes
 
@@ -27,6 +27,28 @@
 
 Verificações: tipos (`tsc --strict`), Biome (lint e formato), testes de unidade (9) e de sincronização (8) passando.
 
+## 2.1 APK de debug (computador do Murilo)
+
+| Item | Resultado |
+|---|---|
+| Ambiente | Ubuntu, Node 24.24.0, OpenJDK 21.0.13, SDK 37.0, Build-Tools 37.0.0, Gradle 9.8.2, AGP 9.4.1 |
+| Arquivo | `experiments/phase-0/android-app/android/app/build/outputs/apk/debug/app-debug.apk` (não versionado) |
+| Tamanho | 25,6 MB (25.626.277 bytes), dos quais 11,1 MB são o capítulo em áudio |
+| SHA-256 | `fb3286791fb1bccc66a4173f9d3bb84546bb7942328c2e888cc4c068f2f93139` |
+| Compilação | 2 min 40 s na primeira compilação completa |
+| `SqlitePlugin.java` | Compilou sem alterações |
+| Conteúdo conferido | Classes `MainActivity`, `SqlitePlugin`, player e `BundledSQLiteDriver`; `libsqliteJni.so` para 4 ABIs, alinhada em 16 KB no ZIP; áudio idêntico ao original |
+| Páginas | CSP em `index.html` e `audio.html`; `control.html` sem CSP, de propósito (teste 6) |
+| Manifesto | `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`; as bibliotecas acrescentam `POST_NOTIFICATIONS` e `ACCESS_NETWORK_STATE`. `allowBackup=false` |
+| `lintDebug` | 0 erros e 20 avisos, quase todos do modelo do Capacitor. A tarefa **termina em falha**: o gerador do relatório SARIF do AGP 9.4.1 quebra (`ArrayIndexOutOfBoundsException`) depois da análise |
+| Licença do `sqlite-bundled` 2.7.1 | Apache-2.0, lida no POM |
+
+Este APK é só para teste: é depurável, permite tráfego sem TLS (teste 6) e traz uma página sem CSP. Não distribuir.
+
+No mesmo computador passaram: lint e formato, tipos, 9 testes de unidade, teste 6 na web, teste 5 na web (30 encerramentos, 980 marcas confirmadas, 0 perdidas) e o teste de tela do app com ponte nativa simulada e um livro sintético. O teste 7 também passou (8 de 8, 10.000 sequências, PostgreSQL 18, cerca de 7 min), com `fsync` desligado no banco descartável; com ele ligado não terminou em pouco mais de 9 min. O teste 1 não foi repetido, porque usa os seus livros.
+
+Duas correções foram necessárias: o `fetch:foliate` baixava para a pasta errada quando o caminho tinha espaço ou acento; e o AGP pedia Build-Tools 36, então o projeto agora fixa o 37.0.0.
+
 ## 3. Comprovado (só no contêiner)
 
 - Âncoras estáveis entre layouts e recuperáveis quando o arquivo muda.
@@ -38,7 +60,7 @@ Verificações: tipos (`tsc --strict`), Biome (lint e formato), testes de unidad
 
 ## 4. Não comprovado
 
-- Qualquer coisa em Android: compilação, plugin SQLite, player, CSP na WebView, menu nativo de seleção.
+- Qualquer comportamento em aparelho: abrir o app, plugin SQLite em execução, player, CSP na WebView, menu nativo de seleção. A compilação está comprovada (seção 2.1).
 - Qualidade da voz. Precisão por palavra (só há concordância entre métodos).
 - Desempenho no Ryzen. Bateria. Geração de áudio dentro da imagem do narrador.
 
@@ -49,7 +71,7 @@ Verificações: tipos (`tsc --strict`), Biome (lint e formato), testes de unidad
 3. O pacote `foliate-js` do npm é publicado por terceiros. Usar o commit oficial fixado.
 4. Escapes em CSS furavam um filtro ingênuo de `url()`.
 5. Sem Node 24, o npm instala em silêncio o Capacitor CLI 8. A versão foi fixada em 9.2.1.
-6. Seu computador tem um Android Studio 2022.3 na pasta pessoal; o Capacitor 9 pede 2026.1.4. Para compilar pela linha de comando ele não precisa ser atualizado: bastam a plataforma 37 do SDK e o JDK 21 (ainda não testado).
+6. O Android Studio 2022.3 instalado não precisou ser atualizado: a compilação pela linha de comando funcionou com a plataforma 37 do SDK e o JDK 21.
 7. No Docker por snap com AppArmor, `no-new-privileges` impede o início dos contêineres. O padrão foi mantido; o ajuste é opcional, em `compose.snap-docker.yaml`.
 8. O HLC com relógio muito atrasado pode perder a disputa de um campo simples (título, categoria) para uma edição mais antiga feita offline. Comentários não se perdem.
 
@@ -80,7 +102,7 @@ TypeScript 7.1, Vitest 5.1, Elysia 1.4, Capacitor 9.2.1 (Gradle 9.8.2, AGP 9.4.1
 
 | O quê | Tempo |
 |---|---|
-| Instalar o SDK 37 (adiado por você) e compilar o protótipo | 1–3 h |
+| Instalar o APK nos aparelhos (USB com depuração) | 0,5 h |
 | Testes 1, 5 e 6 no celular e no tablet | 2–3 h |
 | Teste 2 (60 min em cada aparelho) | 2,5 h |
 | Ouvir o capítulo, as vozes e a comparação A/B e dar notas de 1 a 5 | 1 h |
@@ -102,4 +124,4 @@ Restam na fase 0 cerca de **9 a 14 h suas**, mais 4 a 12 h de correções se alg
 
 ## 11. Recomendação sobre a fase 1
 
-**Ainda não começar.** O critério do plano é os testes 1, 5 e 6 passarem, e os três dependem do aparelho. O maior risco é a CSP não alcançar o conteúdo `blob:` na WebView. O Node já foi atualizado (24.24.0). A instalação do SDK 37 foi adiada, então os testes em aparelho seguem pendentes. Quando ela for feita, o próximo passo é compilar o protótipo e rodar os testes 6, 5 e 1, nessa ordem. Os resultados na web não indicam motivo para mudar a arquitetura.
+**Ainda não começar.** O critério do plano é os testes 1, 5 e 6 passarem, e os três dependem do aparelho. O maior risco é a CSP não alcançar o conteúdo `blob:` na WebView. O APK de debug está pronto; o próximo passo é instalá-lo e rodar os testes 6, 5 e 1, nessa ordem. Os resultados na web não indicam motivo para mudar a arquitetura.

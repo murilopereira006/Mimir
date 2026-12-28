@@ -1,6 +1,6 @@
 # ADR 0002: motor SQLite no Android, sem SQLCipher
 
-Data: 27/12/2026. Estado: **proposto**. Só vira aceito quando o protótipo compilar e o teste 5 passar no aparelho.
+Data: 27/12/2026. Estado: **proposto**. O protótipo já compila; só vira aceito quando o teste 5 passar no aparelho.
 
 ## Contexto
 
@@ -26,6 +26,12 @@ Opção D, atrás da interface `LocalDatabase` já prevista. Na web nada muda: `
 - Se a criptografia voltar a ser requisito, reavaliar a opção A.
 - Voltar à opção A custa pouco enquanto só a interface for usada pelo resto do app.
 
+## Verificado na compilação (27/12/2026)
+
+- `SqlitePlugin.java` compilou sem alterações com o SDK 37.
+- O APK traz `libsqliteJni.so` para `arm64-v8a`, `armeabi-v7a`, `x86` e `x86_64`.
+- O POM de `androidx.sqlite:sqlite-bundled` 2.7.1 (e da variante `-android`) declara Apache-2.0.
+
 ## Ainda não verificado
 
-O plugin (`experiments/phase-0/android-app/native/SqlitePlugin.java`) **nunca foi compilado**: o ambiente de nuvem não baixa o SDK nem os artefatos do Google. A licença do artefato não foi lida no POM pelo mesmo motivo; conferir no primeiro build.
+O plugin nunca foi **executado** num aparelho.

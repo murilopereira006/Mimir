@@ -54,14 +54,16 @@ A imagem do narrador foi **construída no computador do Murilo** (Docker 29.10 p
 
 ## Testes no celular e no tablet
 
-**Pendente:** a instalação do SDK 37 foi adiada pelo Murilo.
+O APK de debug já compila (ver a seção 2.1 do [relatório](RELATORIO.md)). Falta instalar nos aparelhos.
 
-No computador: Node 24, JDK 21 (em `JAVA_HOME`), Android SDK com a plataforma 37 e depuração USB ligada no aparelho. Para compilar pela linha de comando não é preciso um Android Studio mais novo (ainda não testado).
+No computador: Node 24, JDK 21 (em `JAVA_HOME`), Android SDK (em `ANDROID_HOME`) com a plataforma 37 e o Build-Tools 37.0.0, e depuração USB ligada no aparelho. Não é preciso um Android Studio novo nem emulador.
 
 ```bash
 cd reader && npm ci && npm run fetch:foliate && cd ../android-app && npm ci
 # copie capitulo-20min-dora.m4a para android-app/audio/
-npm run setup:android && npx cap run android
+npm run setup:android
+(cd android && ./gradlew assembleDebug -Pandroid.builder.sdkDownload=false)
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 | Teste | Roteiro | Aprovado se |
