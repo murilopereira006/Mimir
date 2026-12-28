@@ -23,6 +23,8 @@
 - **Teste 7** ([log](results/test7-vitest.txt)): PostgreSQL 16, 10.000 sequências, 35.371 operações, cerca de 3 min.
 - **Testes preliminares:** [preliminary](preliminary/README.md).
 
+- **No computador do Murilo** (Docker 29.10 por snap): a imagem do narrador foi construída (354 MB) e passou num teste rápido de importações; o backend respondeu `200` em `/health` (imagem `sync` de 142 MB), usando `compose.snap-docker.yaml`. Depois, contêineres e volume do projeto foram removidos.
+
 Verificações: tipos (`tsc --strict`), Biome (lint e formato), testes de unidade (9) e de sincronização (8) passando.
 
 ## 3. Comprovado (só no contêiner)
@@ -38,7 +40,7 @@ Verificações: tipos (`tsc --strict`), Biome (lint e formato), testes de unidad
 
 - Qualquer coisa em Android: compilação, plugin SQLite, player, CSP na WebView, menu nativo de seleção.
 - Qualidade da voz. Precisão por palavra (só há concordância entre métodos).
-- Desempenho no Ryzen. Bateria. Imagem Docker do narrador.
+- Desempenho no Ryzen. Bateria. Geração de áudio dentro da imagem do narrador.
 
 ## 5. Problemas encontrados
 
@@ -47,8 +49,9 @@ Verificações: tipos (`tsc --strict`), Biome (lint e formato), testes de unidad
 3. O pacote `foliate-js` do npm é publicado por terceiros. Usar o commit oficial fixado.
 4. Escapes em CSS furavam um filtro ingênuo de `url()`.
 5. Sem Node 24, o npm instala em silêncio o Capacitor CLI 8. A versão foi fixada em 9.2.1.
-6. Seu computador tem um Android Studio 2022.3 na pasta pessoal; o Capacitor 9 pede 2026.1.4. Não vi se há outro instalado.
-7. O HLC com relógio muito atrasado pode perder a disputa de um campo simples (título, categoria) para uma edição mais antiga feita offline. Comentários não se perdem.
+6. Seu computador tem um Android Studio 2022.3 na pasta pessoal; o Capacitor 9 pede 2026.1.4. Para compilar pela linha de comando ele não precisa ser atualizado: bastam a plataforma 37 do SDK e o JDK 21 (ainda não testado).
+7. No Docker por snap com AppArmor, `no-new-privileges` impede o início dos contêineres. O padrão foi mantido; o ajuste é opcional, em `compose.snap-docker.yaml`.
+8. O HLC com relógio muito atrasado pode perder a disputa de um campo simples (título, categoria) para uma edição mais antiga feita offline. Comentários não se perdem.
 
 ## 6. Alternativas avaliadas
 
@@ -77,7 +80,7 @@ TypeScript 7.1, Vitest 5.1, Elysia 1.4, Capacitor 9.2.1 (Gradle 9.8.2, AGP 9.4.1
 
 | O quê | Tempo |
 |---|---|
-| Atualizar o Android Studio e compilar o protótipo | 1–3 h |
+| Instalar o SDK 37 (adiado por você) e compilar o protótipo | 1–3 h |
 | Testes 1, 5 e 6 no celular e no tablet | 2–3 h |
 | Teste 2 (60 min em cada aparelho) | 2,5 h |
 | Ouvir o capítulo, as vozes e a comparação A/B e dar notas de 1 a 5 | 1 h |
@@ -99,4 +102,4 @@ Restam na fase 0 cerca de **9 a 14 h suas**, mais 4 a 12 h de correções se alg
 
 ## 11. Recomendação sobre a fase 1
 
-**Ainda não começar.** O critério do plano é os testes 1, 5 e 6 passarem, e os três dependem do aparelho. O maior risco é a CSP não alcançar o conteúdo `blob:` na WebView. O próximo passo é compilar o protótipo e rodar os testes 6, 5 e 1, nessa ordem. Os resultados na web não indicam motivo para mudar a arquitetura.
+**Ainda não começar.** O critério do plano é os testes 1, 5 e 6 passarem, e os três dependem do aparelho. O maior risco é a CSP não alcançar o conteúdo `blob:` na WebView. O Node já foi atualizado (24.24.0). A instalação do SDK 37 foi adiada, então os testes em aparelho seguem pendentes. Quando ela for feita, o próximo passo é compilar o protótipo e rodar os testes 6, 5 e 1, nessa ordem. Os resultados na web não indicam motivo para mudar a arquitetura.

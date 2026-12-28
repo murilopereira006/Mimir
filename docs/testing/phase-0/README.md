@@ -28,24 +28,35 @@ docker compose up -d --build postgres sync && curl localhost:3000/health
 docker compose down
 ```
 
+**Docker instalado por snap:** com o AppArmor, a opção `no-new-privileges` impede qualquer processo de iniciar (`exec ...: operation not permitted`). Só nesse caso, acrescente o arquivo de ajuste, que retira essa única opção (as demais proteções continuam):
+
+```bash
+docker compose -f compose.yaml -f compose.snap-docker.yaml up -d --build postgres sync
+```
+
 Terceiro EPUB do teste 1: [accessible_epub_3](https://github.com/IDPF/epub3-samples/releases/download/20230704/accessible_epub_3.epub).
 
 ### Narração (testes 3 e 4)
 
 Em `models/`: `kokoro-v1.0.onnx` e `voices-v1.0.bin` (releases de `thewh1teagle/kokoro-onnx`), `machado.zip` e `gutenberg.zip` (corpora do `nltk_data`). Hashes em [model-hashes.txt](results/model-hashes.txt).
 
+Antes, crie o `.env` (o Compose o exige em qualquer comando) e as pastas; se o Docker as criar, ficam como `root` e o narrador não consegue gravar. No Docker por snap, acrescente os dois `-f` acima.
+
 ```bash
+mkdir -p models out
 docker compose --profile narration run --rm --build narrator      # capítulo de ~22 min
 python narration/label_kit.py --model k-dur.onnx --voices voices-v1.0.bin \
   --corpus-pt machado.zip --corpus-en gutenberg.zip --out kit
 python narration/score.py marcas-portugues.json results/tempos-portugues.json
 ```
 
-A imagem do narrador **não foi construída** aqui (o contêiner não alcança os pacotes do Debian). Os scripts rodaram direto no sistema.
+A imagem do narrador foi **construída no computador do Murilo** (Docker 29.10 por snap; eSpeak NG 1.52.0, e não 1.51). Lá foram conferidos só as importações e o `--help`; nenhum áudio foi gerado nela. Os resultados dos testes 3 e 4 vêm dos scripts rodando direto no sistema da nuvem.
 
 ## Testes no celular e no tablet
 
-No computador: Node 24, Android Studio 2026.1.4 ou superior com SDK 37, e depuração USB ligada no aparelho.
+**Pendente:** a instalação do SDK 37 foi adiada pelo Murilo.
+
+No computador: Node 24, JDK 21 (em `JAVA_HOME`), Android SDK com a plataforma 37 e depuração USB ligada no aparelho. Para compilar pela linha de comando não é preciso um Android Studio mais novo (ainda não testado).
 
 ```bash
 cd reader && npm ci && npm run fetch:foliate && cd ../android-app && npm ci
