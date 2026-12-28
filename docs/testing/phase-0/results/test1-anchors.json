@@ -1,0 +1,195 @@
+{
+ "environment": "headless Chrome in a cloud development container",
+ "browser": "Chrome/159.0.8154.112",
+ "books": [
+  {
+   "book": 0,
+   "bytes": 540862,
+   "marks": 67,
+   "crossParagraph": 12,
+   "openMs": 71,
+   "layouts": {
+    "phone": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "largeFont": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "wideMargins": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "narrowMargins": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "darkTheme": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "phoneLandscape": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "tabletPortrait": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "tabletTwoColumns": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "scrolled": {
+     "sameText": 67,
+     "visible": 67
+    }
+   },
+   "altered": {
+    "paragraph": {
+     "total": 67,
+     "cfiHeld": 0,
+     "found": 66,
+     "foundWrong": 0,
+     "confirm": 1,
+     "lost": 0
+    },
+    "span": {
+     "total": 67,
+     "cfiHeld": 0,
+     "found": 67,
+     "foundWrong": 0,
+     "confirm": 0,
+     "lost": 0
+    }
+   }
+  },
+  {
+   "book": 1,
+   "bytes": 2975021,
+   "marks": 67,
+   "crossParagraph": 12,
+   "openMs": 71,
+   "layouts": {
+    "phone": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "largeFont": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "wideMargins": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "narrowMargins": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "darkTheme": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "phoneLandscape": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "tabletPortrait": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "tabletTwoColumns": {
+     "sameText": 67,
+     "visible": 67
+    },
+    "scrolled": {
+     "sameText": 67,
+     "visible": 67
+    }
+   },
+   "altered": {
+    "paragraph": {
+     "total": 67,
+     "cfiHeld": 0,
+     "found": 59,
+     "foundWrong": 0,
+     "confirm": 8,
+     "lost": 0
+    },
+    "span": {
+     "total": 67,
+     "cfiHeld": 17,
+     "found": 50,
+     "foundWrong": 0,
+     "confirm": 0,
+     "lost": 0
+    }
+   }
+  },
+  {
+   "book": 2,
+   "bytes": 4051892,
+   "marks": 66,
+   "crossParagraph": 12,
+   "openMs": 61,
+   "layouts": {
+    "phone": {
+     "sameText": 66,
+     "visible": 66
+    },
+    "largeFont": {
+     "sameText": 66,
+     "visible": 66
+    },
+    "wideMargins": {
+     "sameText": 66,
+     "visible": 66
+    },
+    "narrowMargins": {
+     "sameText": 66,
+     "visible": 66
+    },
+    "darkTheme": {
+     "sameText": 66,
+     "visible": 66
+    },
+    "phoneLandscape": {
+     "sameText": 66,
+     "visible": 66
+    },
+    "tabletPortrait": {
+     "sameText": 66,
+     "visible": 66
+    },
+    "tabletTwoColumns": {
+     "sameText": 66,
+     "visible": 66
+    },
+    "scrolled": {
+     "sameText": 66,
+     "visible": 66
+    }
+   },
+   "altered": {
+    "paragraph": {
+     "total": 66,
+     "cfiHeld": 0,
+     "found": 58,
+     "foundWrong": 0,
+     "confirm": 8,
+     "lost": 0
+    },
+    "span": {
+     "total": 66,
+     "cfiHeld": 24,
+     "found": 42,
+     "foundWrong": 0,
+     "confirm": 0,
+     "lost": 0
+    }
+   }
+  }
+ ]
+}

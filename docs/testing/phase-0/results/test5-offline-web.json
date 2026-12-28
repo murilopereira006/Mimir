@@ -1,0 +1,17 @@
+{
+ "environment": "headless Chrome in a cloud development container",
+ "rounds": 30,
+ "failures": [],
+ "sqlite": "3.55.0",
+ "browser": "Chrome/159.0.8154.112",
+ "confirmedMarks": 5875,
+ "storedMarks": 5880,
+ "lostConfirmed": 0,
+ "integrity": "ok",
+ "orphans": 0,
+ "quota": {
+  "error": "SQLite3Error: SQLITE_IOERR: sqlite3 result code 10: disk I/O error",
+  "integrity": "ok",
+  "marksKept": true
+ }
+}

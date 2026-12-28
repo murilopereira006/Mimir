@@ -1,0 +1,62 @@
+{
+ "environment": "headless Chrome in a cloud development container",
+ "csp": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src 'self' blob:; frame-src blob:; connect-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'",
+ "modes": {
+  "control": {
+   "scriptsThatRan": [
+    "external-script",
+    "inline-script",
+    "onerror",
+    "svg-onload",
+    "svg-script"
+   ],
+   "stolenStorage": true,
+   "externalRequests": [
+    "css-body",
+    "css-import",
+    "external-script",
+    "external-script-img",
+    "iframe",
+    "inline-script",
+    "inline-script-img",
+    "inline-style",
+    "js-url",
+    "js-url-img",
+    "meta-refresh",
+    "object",
+    "onerror",
+    "onerror-img",
+    "poster",
+    "prefetch",
+    "remote-css",
+    "remote-img",
+    "srcdoc",
+    "srcdoc-img",
+    "svg-onload",
+    "svg-onload-img",
+    "svg-script",
+    "svg-script-img"
+   ],
+   "topNavigatedAway": false
+  },
+  "cspOnly": {
+   "scriptsThatRan": [],
+   "stolenStorage": false,
+   "externalRequests": [],
+   "topNavigatedAway": false
+  },
+  "sanitizerOnly": {
+   "scriptsThatRan": [],
+   "stolenStorage": false,
+   "externalRequests": [],
+   "topNavigatedAway": false
+  },
+  "both": {
+   "scriptsThatRan": [],
+   "stolenStorage": false,
+   "externalRequests": [],
+   "topNavigatedAway": false
+  }
+ },
+ "browser": "Chrome/159.0.8154.112"
+}

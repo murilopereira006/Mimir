@@ -1,0 +1,29 @@
+{
+  "name": "@mimir-phase0/reader",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "fetch:foliate": "node fetch-foliate.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "test": "vitest run",
+    "test:anchors": "npm run build && node test/anchors.browser.mjs",
+    "test:security": "npm run build && node test/security.browser.mjs",
+    "test:offline": "npm run build && node test/offline.browser.mjs"
+  },
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "dompurify": "3.5.2",
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "@types/jsdom": "30.0.0",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "puppeteer-core": "26.3.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
