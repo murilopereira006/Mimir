@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-28",
+  "status": "partial, test 1 not passed",
+  "device": {
+    "model": "Samsung SM-G950F (Galaxy S8)",
+    "android": "9",
+    "api": 28,
+    "webview": "com.android.chrome 131.0.6778.200"
+  },
+  "apkSha256": "fb3286791fb1bccc66a4173f9d3bb84546bb7942328c2e888cc4c068f2f93139",
+  "books": [
+    {
+      "language": "en",
+      "sections": 56,
+      "marks": 2,
+      "expected": 20,
+      "deleted": 0,
+      "kinds": {
+        "pencil": 1,
+        "postit": 1
+      },
+      "categories": {
+        "Post-it": 1
+      },
+      "markLengths": [
+        15,
+        168
+      ],
+      "sectionsMarked": [
+        1,
+        13
+      ],
+      "sameTextWhenReanchored": 2,
+      "crossParagraph": 0,
+      "withoutOutbox": 0,
+      "verifyButtonTapped": false,
+      "checkedBy": "same anchoring as 'Verificar', run through WebView DevTools",
+      "rotationChecked": "unknown",
+      "selectionProblems": "unknown"
+    }
+  ],
+  "booksNotStarted": 2,
+  "finding": {
+    "resizeObserverErrorLoop": true,
+    "mode": "protected",
+    "since": "when the book was opened",
+    "stillRunningAfterSeconds": 190,
+    "loggedErrors": 10662,
+    "appCpuPercentOfOneCore": "about 54 (app process plus its renderer)",
+    "cause": "not investigated"
+  }
+}

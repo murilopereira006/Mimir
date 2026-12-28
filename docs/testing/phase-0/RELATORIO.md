@@ -6,7 +6,7 @@
 
 | Teste | Situação | Contêiner | Falta |
 |---|---|---|---|
-| 1. Marcações | **Pendente de aparelho** | 1.800 de 1.800 | Celular, tablet, troca entre os dois |
+| 1. Marcações | **Parcial no celular** (2 de 20 marcas em 1 livro) | 1.800 de 1.800 | Os 3 livros, parágrafos, giro, tablet |
 | 2. Áudio em segundo plano | **Não executado** | Só o protótipo | Tudo, no aparelho |
 | 3. Narração em pt-BR | **Pendente de escuta e Ryzen** | Capítulo de 21,9 min gerado | Suas notas; medição no Ryzen |
 | 4. Palavra por palavra | **Pendente de marcação humana** | Kit com 99 + 97 + 38 palavras | Você marcar; calcular |
@@ -57,7 +57,7 @@ Resultado em [test6-android.json](results/test6-android.json). SQLite nativo 3.5
 - **Protegido (CSP e sanitização):** os 6 capítulos abriram, nenhum script, armazenamento não lido, nenhuma requisição, e os botões e a ponte nativa funcionaram.
 - **Só a CSP:** um teste sintético (quadro `blob:` injetado pelo DevTools, não o EPUB) teve script, imagem, `srcdoc` e `javascript:` bloqueados na página protegida; na página sem CSP os quatro saíram.
 - **Limite:** no controle, o redirecionamento do capítulo 5 travou o leitor, então o capítulo `srcdoc` e o link `javascript:` do EPUB não foram exercitados ali.
-- **Fragilidade encontrada:** quando o capítulo navega para fora, o paginador do foliate-js lança erros e entra em laço (`ResizeObserver`, mais de 15 mil linhas de log), com a área do livro em branco. Aconteceu só sem proteção. A fase 1 precisa tratar um capítulo que se torne inacessível.
+- **Fragilidade encontrada:** quando o capítulo navega para fora (sem proteção), o paginador do foliate-js lança erros e entra em laço (`ResizeObserver`, mais de 15 mil linhas de log), com a área do livro em branco. A fase 1 precisa tratar um capítulo que se torne inacessível. Um laço de `ResizeObserver` também apareceu no modo protegido com um livro real (seção 2.4).
 
 ## 2.3 Teste 5 no Galaxy S8
 
@@ -66,6 +66,14 @@ Resultado em [test5-android.json](results/test5-android.json). Modo avião, grav
 - 841 marcas no banco, numeradas de 0 a 840 sem falhas; `integrity_check` ok; nenhuma marca sem item na fila de envio, nem o contrário.
 - As 413 confirmações capturadas no log (marcas 427 a 839) estão todas no banco: **0 perdidas**. As marcas 0 a 426 foram gravadas antes de a captura do log ser reiniciada.
 - Foi uma única rodada, com SQLite nativo em WAL e `synchronous=FULL`. Não testa queda de energia.
+
+## 2.4 Teste 1 no Galaxy S8 (parcial, não aprovado)
+
+Resultado em [test1-android.json](results/test1-android.json).
+
+- Um livro em inglês: 2 marcas (um lápis e um post-it), em duas seções; as duas reancoram com o mesmo texto e têm item na fila de envio. Nenhuma atravessa parágrafos. O botão "Verificar" não foi tocado, e não há informação sobre giro da tela ou problema de seleção.
+- Faltam: 18 marcas nesse livro, marcas entre parágrafos, o giro, os outros 2 livros e o tablet.
+- **Problema aberto:** desde a abertura do livro, no modo protegido, o app registra `ResizeObserver loop completed with undelivered notifications` sem parar (mais de 10 mil vezes em 3 min), com cerca de 54% de um núcleo em uso. Não apareceu com o EPUB sintético nem com o hostil protegido. A causa ainda não foi investigada.
 
 ## 3. Comprovado (só no contêiner)
 
