@@ -21,6 +21,7 @@ cd reader && npm ci && npm run fetch:foliate && npm test
 EPUBS=a.epub,b.epub,c.epub npm run test:anchors
 npm run test:security
 npm run test:offline
+npm run test:reopen
 
 # Backend de prova em contêiner (só em 127.0.0.1)
 cp .env.example .env   # troque a senha

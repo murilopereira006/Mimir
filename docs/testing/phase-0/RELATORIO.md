@@ -73,7 +73,12 @@ Resultado em [test1-android.json](results/test1-android.json).
 
 - Um livro em inglês: 2 marcas (um lápis e um post-it), em duas seções; as duas reancoram com o mesmo texto e têm item na fila de envio. Nenhuma atravessa parágrafos. O botão "Verificar" não foi tocado, e não há informação sobre giro da tela ou problema de seleção.
 - Faltam: 18 marcas nesse livro, marcas entre parágrafos, o giro, os outros 2 livros e o tablet.
-- **Problema aberto:** desde a abertura do livro, no modo protegido, o app registra `ResizeObserver loop completed with undelivered notifications` sem parar (mais de 10 mil vezes em 3 min), com cerca de 54% de um núcleo em uso. Não apareceu com o EPUB sintético nem com o hostil protegido. A causa ainda não foi investigada.
+- **Defeito encontrado e corrigido:** o app registrava `ResizeObserver loop completed with undelivered notifications` sem parar (mais de 10 mil vezes em 3 min), com cerca de 54% de um núcleo em uso.
+  - **Causa (comprovada no aparelho e no Chrome do computador):** ao abrir outro livro, o app removia o leitor anterior sem chamar `close()`. O paginador do foliate-js continuava observando o `body` do iframe removido. O primeiro livro aberto não apresenta o problema; o segundo sim.
+  - **Correção:** `disposeView()` fecha o leitor antes de removê-lo ([dispose.ts](../../../experiments/phase-0/reader/src/dispose.ts)), com teste de regressão (`npm run test:reopen`: 60 erros por segundo só removendo, 0 com a correção). O motor não foi alterado.
+  - **No aparelho, APK novo** (SHA-256 `5c08b642…e973`): quatro aberturas seguidas sem nenhum erro, CPU parada com o livro aberto, 2 marcas e 841 registros preservados, integridade ok.
+  - **Suposição:** que foi essa a sequência usada quando o defeito apareceu; o registro anterior não mostra quais livros foram abertos.
+  - O laço do EPUB hostil sem proteção tem outro gatilho (o capítulo navega para fora) e continua em aberto para a fase 1. Os testes 5 e 6 no aparelho usaram o APK anterior; a mudança não toca banco, CSP nem sanitizador, e o teste 6 no computador continua passando, então não precisam ser repetidos.
 
 ## 3. Comprovado (só no contêiner)
 

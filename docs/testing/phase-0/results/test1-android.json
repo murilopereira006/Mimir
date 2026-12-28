@@ -47,6 +47,24 @@
     "stillRunningAfterSeconds": 190,
     "loggedErrors": 10662,
     "appCpuPercentOfOneCore": "about 54 (app process plus its renderer)",
-    "cause": "not investigated"
+    "cause": "the previous foliate view was removed without close(), so its paginator kept observing the body of a detached iframe",
+    "reproduced": "on the device and in headless Chrome by opening a second book",
+    "fix": "disposeView() closes the view before removing it",
+    "apkSha256AfterFix": "5c08b642a2b9cdc813f32654856ba657ab602f67329af641e3cebe07ac70e973",
+    "afterFixOnDevice": {
+      "errorsPer3sAfterEachOfFourBookOpenings": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "appCpuIdlePercent": 0,
+      "marksKept": {
+        "book": 2,
+        "stress": 841
+      },
+      "integrity": "ok",
+      "withoutOutbox": 0
+    }
   }
 }
