@@ -6,7 +6,7 @@
 
 | Teste | Situação | Contêiner | Falta |
 |---|---|---|---|
-| 1. Marcações | **Parcial no celular** (2 de 20 marcas em 1 livro) | 1.800 de 1.800 | Os 3 livros, parágrafos, giro, tablet |
+| 1. Marcações | **Incompleto:** 2 livros aprovados no celular (44 de 44) | 1.800 de 1.800 | Terceiro EPUB e tablet |
 | 2. Áudio em segundo plano | **Não executado** | Só o protótipo | Tudo, no aparelho |
 | 3. Narração em pt-BR | **Pendente de escuta e Ryzen** | Capítulo de 21,9 min gerado | Suas notas; medição no Ryzen |
 | 4. Palavra por palavra | **Pendente de marcação humana** | Kit com 99 + 97 + 38 palavras | Você marcar; calcular |
@@ -67,12 +67,21 @@ Resultado em [test5-android.json](results/test5-android.json). Modo avião, grav
 - As 413 confirmações capturadas no log (marcas 427 a 839) estão todas no banco: **0 perdidas**. As marcas 0 a 426 foram gravadas antes de a captura do log ser reiniciada.
 - Foi uma única rodada, com SQLite nativo em WAL e `synchronous=FULL`. Não testa queda de energia.
 
-## 2.4 Teste 1 no Galaxy S8 (parcial, não aprovado)
+## 2.4 Teste 1 no Galaxy S8 (dois livros aprovados no celular; teste incompleto)
 
-Resultado em [test1-android.json](results/test1-android.json).
+Resultado em [test1-android.json](results/test1-android.json). Dois livros pessoais, um em inglês e um em português, sem nenhum texto registrado.
 
-- Um livro em inglês: 2 marcas (um lápis e um post-it), em duas seções; as duas reancoram com o mesmo texto e têm item na fila de envio. Nenhuma atravessa parágrafos. O botão "Verificar" não foi tocado, e não há informação sobre giro da tela ou problema de seleção.
-- Faltam: 18 marcas nesse livro, marcas entre parágrafos, o giro, os outros 2 livros e o tablet.
+| Origem das marcas | Inglês | Português |
+|---|---|---|
+| Feitas à mão pelo Murilo | 4 (2 entre parágrafos) | 0 |
+| Automáticas no aparelho, com toque real (`adb`) | 3 | 5 |
+| Automáticas no aparelho, seleção por script e botões do app | 15 | 17 |
+| **Total (entre parágrafos)** | **22 (10)** | **22 (8)** |
+
+- **No aparelho:** as 44 marcas têm o mesmo texto ("Verificar": 22 de 22 em cada livro) e o destaque desenhado na tela, em retrato, em paisagem e depois de encerrar e reabrir o app. Todas com item na fila de envio; os 841 registros do teste 5 continuam intactos.
+- **Seleção por toque:** o menu do Android ("Copiar", "Selecionar tudo") apareceu sobre os botões do topo; nas telas capturadas não cobriu a barra Lápis / Post-it / Categoria. Nenhuma marca automática por toque abrangeu texto de dois parágrafos; isso foi feito à mão (2) e por script.
+- **Não coberto:** terceiro EPUB, exportar e importar no tablet, tablet, mudança de fonte e margens no aparelho (o protótipo não tem esse controle; só foi testada no computador), e o conforto de seleção, que as marcas automáticas não avaliam.
+
 - **Defeito encontrado e corrigido:** o app registrava `ResizeObserver loop completed with undelivered notifications` sem parar (mais de 10 mil vezes em 3 min), com cerca de 54% de um núcleo em uso.
   - **Causa (comprovada no aparelho e no Chrome do computador):** ao abrir outro livro, o app removia o leitor anterior sem chamar `close()`. O paginador do foliate-js continuava observando o `body` do iframe removido. O primeiro livro aberto não apresenta o problema; o segundo sim.
   - **Correção:** `disposeView()` fecha o leitor antes de removê-lo ([dispose.ts](../../../experiments/phase-0/reader/src/dispose.ts)), com teste de regressão (`npm run test:reopen`: 60 erros por segundo só removendo, 0 com a correção). O motor não foi alterado.

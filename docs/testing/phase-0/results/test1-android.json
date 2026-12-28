@@ -1,45 +1,91 @@
 {
   "date": "2026-12-28",
-  "status": "partial, test 1 not passed",
+  "status": "passed on this phone for two books; test 1 not fully approved",
   "device": {
     "model": "Samsung SM-G950F (Galaxy S8)",
     "android": "9",
     "api": 28,
     "webview": "com.android.chrome 131.0.6778.200"
   },
-  "apkSha256": "fb3286791fb1bccc66a4173f9d3bb84546bb7942328c2e888cc4c068f2f93139",
+  "apkSha256": "5c08b642a2b9cdc813f32654856ba657ab602f67329af641e3cebe07ac70e973",
   "books": [
     {
       "language": "en",
       "sections": 56,
-      "marks": 2,
-      "expected": 20,
-      "deleted": 0,
+      "marks": 22,
+      "origin": {
+        "manualByOwner": 4,
+        "automatedRealTouch": 3,
+        "automatedScriptedSelection": 15
+      },
+      "crossParagraph": 10,
+      "chaptersWithMarks": 15,
       "kinds": {
-        "pencil": 1,
-        "postit": 1
+        "postit": 15,
+        "pencil": 7
       },
       "categories": {
-        "Post-it": 1
+        "Post-it": 5,
+        "none": 7,
+        "Perguntar": 4,
+        "Pesquisar": 3,
+        "Citar": 3
       },
-      "markLengths": [
-        15,
-        168
-      ],
-      "sectionsMarked": [
-        1,
-        13
-      ],
-      "sameTextWhenReanchored": 2,
-      "crossParagraph": 0,
       "withoutOutbox": 0,
-      "verifyButtonTapped": false,
-      "checkedBy": "same anchoring as 'Verificar', run through WebView DevTools",
-      "rotationChecked": "unknown",
-      "selectionProblems": "unknown"
+      "sameTextAndHighlightOnScreen": {
+        "portrait": "22/22",
+        "landscape": "22/22",
+        "relaunch": "22/22"
+      }
+    },
+    {
+      "language": "pt",
+      "sections": 61,
+      "marks": 22,
+      "origin": {
+        "manualByOwner": 0,
+        "automatedRealTouch": 5,
+        "automatedScriptedSelection": 17
+      },
+      "crossParagraph": 8,
+      "chaptersWithMarks": 9,
+      "kinds": {
+        "postit": 17,
+        "pencil": 5
+      },
+      "categories": {
+        "Post-it": 7,
+        "none": 5,
+        "Perguntar": 4,
+        "Pesquisar": 3,
+        "Citar": 3
+      },
+      "withoutOutbox": 0,
+      "sameTextAndHighlightOnScreen": {
+        "portrait": "22/22",
+        "landscape": "22/22",
+        "relaunch": "22/22"
+      }
     }
   ],
-  "booksNotStarted": 2,
+  "manualMarks": {
+    "count": 4,
+    "kinds": {
+      "postit": 1,
+      "pencil": 3
+    },
+    "crossParagraph": 2,
+    "ownerTappedVerify": true
+  },
+  "selectionMenu": "Android's Copy / Select all menu appeared over the top buttons; in the screens captured it did not cover the Pencil / Post-it / Category bar",
+  "touchCrossParagraph": "none of the automated touch marks covered text of two paragraphs",
+  "notCovered": [
+    "third EPUB (not downloaded)",
+    "export on the phone and import on the tablet",
+    "tablet",
+    "font size and margins on the device (the prototype has no such control)",
+    "human judgement of selection comfort beyond the 4 manual marks"
+  ],
   "finding": {
     "resizeObserverErrorLoop": true,
     "mode": "protected",
