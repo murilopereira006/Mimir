@@ -12,6 +12,17 @@ const edit = (path, marker, change) => {
   const text = readFileSync(path, 'utf8');
   if (!text.includes(marker)) writeFileSync(path, change(text));
 };
+// AGP 9.4 defaults to Build Tools 36; pin 37 so no second copy has to be installed.
+edit(
+  'android/build.gradle',
+  'buildToolsVersion',
+  (t) => `${t}
+subprojects {
+    plugins.withId('com.android.application') { android.buildToolsVersion = '37.0.0' }
+    plugins.withId('com.android.library') { android.buildToolsVersion = '37.0.0' }
+}
+`,
+);
 edit('android/app/build.gradle', 'sqlite-bundled', (t) =>
   t.replace(/dependencies \{/, "dependencies {\n    implementation 'androidx.sqlite:sqlite-bundled:2.7.1'"),
 );
