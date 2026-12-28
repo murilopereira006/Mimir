@@ -1,0 +1,85 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marcar início das palavras</title>
+<style>body{font:17px/1.5 system-ui;max-width:900px;margin:24px auto;padding:0 16px;background:#faf8f3;color:#222}b.t{background:#ffd54a;padding:0 4px}canvas{width:100%;height:160px;background:#fff;border-radius:8px;cursor:crosshair}button{font:inherit;padding:10px 14px;border:0;border-radius:8px;background:#234e70;color:#fff;margin:4px 4px 4px 0}</style></head><body>
+<h1>Onde começa a palavra destacada?</h1>
+<p>Clique na onda no ponto em que a palavra começa e ouça com <kbd>espaço</kbd>. Ajuste com <kbd>←</kbd> <kbd>→</kbd> (10 ms). <kbd>Enter</kbd> confirma e avança. O progresso fica salvo neste navegador.</p>
+<p id="count"></p><p id="sentence"></p><canvas id="wave" width="1800" height="320" aria-label="Forma de onda"></canvas>
+<p><button id="all">Ouvir a frase</button><button id="from">Ouvir da marca (espaço)</button><button id="ok">Confirmar (Enter)</button><button id="skip">Não consigo decidir</button><button id="save">Baixar resultado</button></p>
+<p id="view"></p>
+<script>
+const data = /*DATA*/null;
+const key = 'mimir-label-' + data.set;
+const done = JSON.parse(localStorage.getItem(key) || '{}');
+const context = new AudioContext();
+const buffers = {};
+const $ = (id) => document.getElementById(id);
+let index = Math.max(0, data.items.findIndex((item) => !(item.id in done)));
+let mark = null, buffer = null, source = null, from = 0, span = 0;
+
+const draw = () => {
+  const canvas = $('wave'), g = canvas.getContext('2d'), samples = buffer.getChannelData(0);
+  const first = Math.floor(from * buffer.sampleRate), step = Math.floor(span * buffer.sampleRate / canvas.width);
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.fillStyle = '#234e70';
+  for (let x = 0; x < canvas.width; x++) {
+    let peak = 0;
+    for (let i = first + x * step; i < first + (x + 1) * step; i++) peak = Math.max(peak, Math.abs(samples[i] || 0));
+    g.fillRect(x, 160 - peak * 160, 1, Math.max(1, peak * 320));
+  }
+  if (mark !== null) { g.fillStyle = '#d32f2f'; g.fillRect((mark - from) / span * canvas.width, 0, 3, canvas.height); }
+  $('view').textContent = `Trecho mostrado: ${from.toFixed(2)} a ${(from + span).toFixed(2)} s. Marca: ${mark === null ? 'nenhuma' : mark.toFixed(3) + ' s'}`;
+};
+const play = (start) => {
+  if (source) source.stop();
+  context.resume();
+  source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(context.destination);
+  source.start(0, start);
+};
+const show = async () => {
+  if (index >= data.items.length) index = data.items.length - 1;
+  const item = data.items[index];
+  buffers[item.sentence] ??= await context.decodeAudioData(Uint8Array.from(atob(data.audio[item.sentence]), (c) => c.charCodeAt(0)).buffer);
+  buffer = buffers[item.sentence];
+  // The window is centred on a rough estimate from the word position, never on the model's time.
+  const estimate = buffer.duration * item.word / item.words.length;
+  span = Math.min(buffer.duration, 4);
+  from = Math.min(Math.max(0, estimate - span / 2), buffer.duration - span);
+  mark = done[item.id] ?? null;
+  $('count').textContent = `Palavra ${index + 1} de ${data.items.length}. Marcadas: ${Object.keys(done).length}.`;
+  $('sentence').replaceChildren(...item.words.flatMap((w, i) => {
+    const el = document.createElement(i === item.word ? 'b' : 'span');
+    if (i === item.word) el.className = 't';
+    el.textContent = w;
+    return [el, ' '];
+  }));
+  draw();
+};
+const next = (value) => {
+  done[data.items[index].id] = value;
+  localStorage.setItem(key, JSON.stringify(done));
+  index++;
+  show();
+};
+$('wave').onclick = (e) => { const box = e.target.getBoundingClientRect(); mark = from + (e.clientX - box.left) / box.width * span; draw(); play(mark); };
+$('all').onclick = () => play(0);
+$('from').onclick = () => play(mark ?? from);
+$('ok').onclick = () => { if (mark !== null) next(Number(mark.toFixed(3))); };
+$('skip').onclick = () => next(null);
+$('save').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(done)], { type: 'application/json' }));
+  link.download = `marcas-${data.set}.json`;
+  link.click();
+};
+addEventListener('keydown', (e) => {
+  const nudge = { ArrowLeft: -0.01, ArrowRight: 0.01 }[e.key];
+  if (nudge && mark !== null) { mark += nudge; draw(); }
+  else if (e.key === ' ') play(mark ?? from);
+  else if (e.key === 'Enter') $('ok').click();
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { from = Math.max(0, Math.min(buffer.duration - span, from + (e.key === 'ArrowUp' ? 1 : -1))); draw(); }
+  else return;
+  e.preventDefault();
+});
+show();
+</script></body></html>

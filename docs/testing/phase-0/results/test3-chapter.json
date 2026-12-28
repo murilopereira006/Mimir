@@ -1,0 +1,12 @@
+{
+ "environment": "cloud development container",
+ "voice": "pf_dora",
+ "threads": 2,
+ "source": "machado/romance/marm08.txt",
+ "words": 3694,
+ "sentence_count": 238,
+ "audio_minutes": 21.88,
+ "processing_minutes": 9.22,
+ "real_time_factor": 0.421,
+ "peak_rss_mb": 1272
+}
