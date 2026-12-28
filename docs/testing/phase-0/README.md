@@ -1,0 +1,65 @@
+# Fase 0: como reproduzir
+
+Comece pelo [relatório](RELATORIO.md). Código em [`experiments/phase-0`](../../../experiments/phase-0), resultados em [`results`](results), testes preliminares em [`preliminary`](preliminary/README.md).
+
+Nenhum texto ou áudio dos livros pessoais está no repositório. Os testes que usam livros recebem os caminhos por variável de ambiente.
+
+## Ambiente usado
+
+Contêiner de nuvem Linux 6.18, 4 vCPUs Intel Xeon 2,6 GHz, 16 GB. Node 22.24 (Node 24.24 para o Capacitor), Chrome 159, PostgreSQL 16.16 nos testes e 18 no Compose, Docker 29.10, Python 3.13, eSpeak NG 1.51. Versões das bibliotecas: os `package-lock.json` e `narration/requirements.txt`. **Não é o Ryzen nem um Android.**
+
+## Comandos
+
+A partir de `experiments/phase-0` (`npm ci && npm run check` confere lint e formato).
+
+```bash
+# Teste 7 (precisa de um PostgreSQL)
+cd sync && npm ci && DATABASE_URL=postgres://... SYNC_RUNS=10000 npm test
+
+# Testes 1, 5 e 6 (precisam do Google Chrome; CHROME=/caminho se necessário)
+cd reader && npm ci && npm run fetch:foliate && npm test
+EPUBS=a.epub,b.epub,c.epub npm run test:anchors
+npm run test:security
+npm run test:offline
+
+# Backend de prova em contêiner (só em 127.0.0.1)
+cp .env.example .env   # troque a senha
+docker compose up -d --build postgres sync && curl localhost:3000/health
+docker compose down
+```
+
+Terceiro EPUB do teste 1: [accessible_epub_3](https://github.com/IDPF/epub3-samples/releases/download/20230704/accessible_epub_3.epub).
+
+### Narração (testes 3 e 4)
+
+Em `models/`: `kokoro-v1.0.onnx` e `voices-v1.0.bin` (releases de `thewh1teagle/kokoro-onnx`), `machado.zip` e `gutenberg.zip` (corpora do `nltk_data`). Hashes em [model-hashes.txt](results/model-hashes.txt).
+
+```bash
+docker compose --profile narration run --rm --build narrator      # capítulo de ~22 min
+python narration/label_kit.py --model k-dur.onnx --voices voices-v1.0.bin \
+  --corpus-pt machado.zip --corpus-en gutenberg.zip --out kit
+python narration/score.py marcas-portugues.json results/tempos-portugues.json
+```
+
+A imagem do narrador **não foi construída** aqui (o contêiner não alcança os pacotes do Debian). Os scripts rodaram direto no sistema.
+
+## Testes no celular e no tablet
+
+No computador: Node 24, Android Studio 2026.1.4 ou superior com SDK 37, e depuração USB ligada no aparelho.
+
+```bash
+cd reader && npm ci && npm run fetch:foliate && cd ../android-app && npm ci
+# copie capitulo-20min-dora.m4a para android-app/audio/
+npm run setup:android && npx cap run android
+```
+
+| Teste | Roteiro | Aprovado se |
+|---|---|---|
+| 1 | Abrir cada livro, fazer 20 marcas (várias atravessando parágrafos), girar, tocar "Verificar". "Exportar" no celular e "Importar" no tablet | Todas com o mesmo texto e visíveis |
+| 2 | Tela "Áudio", "Iniciar", e o roteiro de 60 min do PHASE_0. "Anotar posição" após cada ação | Sem parada indevida e posição com erro de até 250 ms |
+| 5 | `adb logcat \| grep CONFIRMED > confirmadas.log`; modo avião; "Gravar sem parar"; `adb shell am force-stop dev.mimir.phase0`; reiniciar o aparelho; "Verificar" | Total de marcas ≥ confirmadas, integridade ok, zero sem outbox |
+| 6 | `node tools/make-hostile.mjs`, `node tools/canary.mjs`, `adb reverse tcp:9999 tcp:9999`. Abrir `hostile.epub` primeiro em "Controle sem CSP", folhear, "Ataques"; depois em "Protegido" | No controle há ataques; no protegido, nenhum script e nenhum `CANARY HIT` |
+
+No teste 6, se o controle também não registrar nada, o teste é **inconclusivo**, não aprovado. Confira ainda em "Protegido" que os botões do app funcionam: a CSP não pode bloquear a ponte do Capacitor.
+
+Registre modelo, versão do Android e da WebView de cada aparelho.
