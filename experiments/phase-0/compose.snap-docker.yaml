@@ -1,0 +1,9 @@
+# Opt-in override for Docker installed as a snap. There, AppArmor combined with
+# no-new-privileges blocks every exec ("operation not permitted"). This drops only
+# that option; do not use it where the default compose.yaml already works.
+# Usage: docker compose -f compose.yaml -f compose.snap-docker.yaml up -d --build postgres sync
+services:
+  sync:
+    security_opt: !reset []
+  narrator:
+    security_opt: !reset []
