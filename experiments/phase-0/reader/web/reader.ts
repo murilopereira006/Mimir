@@ -1,5 +1,6 @@
 import '../vendor/foliate-js/view.js';
 import { quoteAt, recover } from '../src/anchor.ts';
+import { disposeView } from '../src/dispose.ts';
 import { createSanitizer } from '../src/sanitize.ts';
 
 /* Test harness for tests 1 and 6. foliate-js is untyped, so the page uses `any` at that boundary only. */
@@ -38,6 +39,12 @@ const docOf = (index: number): Document | undefined =>
 const bodyText = async (index: number) => (await view.book.sections[index].createDocument()).body.textContent as string;
 
 const api = {
+  /** `release: false` only removes the element, which is the defect the reopen test guards against. */
+  discard(release: boolean) {
+    if (release) disposeView(view);
+    else view?.remove();
+  },
+
   async open(url: string, o: Options, sanitize: boolean) {
     const file = new File([await (await fetch(url)).blob()], 'book.epub');
     view = document.createElement('foliate-view');

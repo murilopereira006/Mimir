@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:anchors": "npm run build && node test/anchors.browser.mjs",
     "test:security": "npm run build && node test/security.browser.mjs",
-    "test:offline": "npm run build && node test/offline.browser.mjs"
+    "test:offline": "npm run build && node test/offline.browser.mjs",
+    "test:reopen": "npm run build && node test/reopen.browser.mjs"
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",

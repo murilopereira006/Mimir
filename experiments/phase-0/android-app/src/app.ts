@@ -1,5 +1,6 @@
 /* Phase 0 prototype for physical devices: reader with one-tap marks (tests 1, 5 and 6). Disposable. */
 import '../../reader/vendor/foliate-js/view.js';
+import { disposeView } from '../../reader/src/dispose.ts';
 import { createSanitizer } from '../../reader/src/sanitize.ts';
 import { Overlayer } from '../../reader/vendor/foliate-js/overlayer.js';
 import { health, type Mark, marksOf, migrate, removeMark, saveMark } from './db.ts';
@@ -29,7 +30,7 @@ const sha256 = async (data: ArrayBuffer) =>
 const draw = (mark: Mark) => view.addAnnotation({ value: mark.cfi, kind: mark.kind, category: mark.category });
 
 async function open(file: File) {
-  document.querySelector('foliate-view')?.remove();
+  disposeView(view);
   book = await sha256(await file.arrayBuffer());
   view = document.createElement('foliate-view');
   $('book').append(view);
