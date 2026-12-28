@@ -1,6 +1,6 @@
 # Fase 0: relatório
 
-27/12/2026, atualizado em 28/12. **A fase 0 não está concluída.** O teste 6 passou num celular Android. Os testes 1, 2 e 5 ainda não rodaram em aparelho, nada rodou em tablet nem no Ryzen.
+27/12/2026, atualizado em 28/12. **A fase 0 não está concluída.** Os testes 5 e 6 passaram num celular Android. Os testes 1 e 2 ainda não rodaram em aparelho, nada rodou em tablet nem no Ryzen.
 
 ## 1. Situação dos sete testes
 
@@ -10,7 +10,7 @@
 | 2. Áudio em segundo plano | **Não executado** | Só o protótipo | Tudo, no aparelho |
 | 3. Narração em pt-BR | **Pendente de escuta e Ryzen** | Capítulo de 21,9 min gerado | Suas notas; medição no Ryzen |
 | 4. Palavra por palavra | **Pendente de marcação humana** | Kit com 99 + 97 + 38 palavras | Você marcar; calcular |
-| 5. Persistência offline | **Pendente de aparelho** (web passou) | 0 perdas em 30 encerramentos | Android; SQLite nativo |
+| 5. Persistência offline | **Aprovado no celular**; tablet pendente | 0 perdas em 30 encerramentos | Tablet |
 | 6. Segurança do EPUB | **Aprovado no celular**; tablet pendente | Ataques bloqueados | Tablet |
 | 7. Conflitos | **Aprovado** | 7 cenários e 10.000 sequências | Nada para a fase 0 |
 
@@ -59,6 +59,14 @@ Resultado em [test6-android.json](results/test6-android.json). SQLite nativo 3.5
 - **Limite:** no controle, o redirecionamento do capítulo 5 travou o leitor, então o capítulo `srcdoc` e o link `javascript:` do EPUB não foram exercitados ali.
 - **Fragilidade encontrada:** quando o capítulo navega para fora, o paginador do foliate-js lança erros e entra em laço (`ResizeObserver`, mais de 15 mil linhas de log), com a área do livro em branco. Aconteceu só sem proteção. A fase 1 precisa tratar um capítulo que se torne inacessível.
 
+## 2.3 Teste 5 no Galaxy S8
+
+Resultado em [test5-android.json](results/test5-android.json). Modo avião, gravação contínua, `am force-stop` no meio e reinício do aparelho.
+
+- 841 marcas no banco, numeradas de 0 a 840 sem falhas; `integrity_check` ok; nenhuma marca sem item na fila de envio, nem o contrário.
+- As 413 confirmações capturadas no log (marcas 427 a 839) estão todas no banco: **0 perdidas**. As marcas 0 a 426 foram gravadas antes de a captura do log ser reiniciada.
+- Foi uma única rodada, com SQLite nativo em WAL e `synchronous=FULL`. Não testa queda de energia.
+
 ## 3. Comprovado (só no contêiner)
 
 - Âncoras estáveis entre layouts e recuperáveis quando o arquivo muda.
@@ -70,7 +78,7 @@ Resultado em [test6-android.json](results/test6-android.json). SQLite nativo 3.5
 
 ## 4. Não comprovado
 
-- Em aparelho: marcações, persistência sob encerramento forçado, player de áudio, menu nativo de seleção e tudo no tablet.
+- Em aparelho: marcações em livro real, player de áudio, menu nativo de seleção e tudo no tablet.
 - Qualidade da voz. Precisão por palavra (só há concordância entre métodos).
 - Desempenho no Ryzen. Bateria. Geração de áudio dentro da imagem do narrador.
 
@@ -134,4 +142,4 @@ Restam na fase 0 cerca de **9 a 14 h suas**, mais 4 a 12 h de correções se alg
 
 ## 11. Recomendação sobre a fase 1
 
-**Ainda não começar.** O critério do plano é os testes 1, 5 e 6 passarem. O 6 passou no celular, e o maior risco (a CSP não alcançar conteúdo `blob:` na WebView) não se confirmou nesse aparelho. Faltam o 5 e o 1, e o tablet. Os resultados não indicam motivo para mudar a arquitetura.
+**Ainda não começar.** O critério do plano é os testes 1, 5 e 6 passarem. O 5 e o 6 passaram no celular, e o maior risco (a CSP não alcançar conteúdo `blob:` na WebView) não se confirmou nesse aparelho. Faltam o 1 e o tablet. Os resultados não indicam motivo para mudar a arquitetura.

@@ -34,4 +34,4 @@ Opção D, atrás da interface `LocalDatabase` já prevista. Na web nada muda: `
 
 ## Ainda não verificado
 
-O plugin nunca foi **executado** num aparelho.
+Executado só no Galaxy S8 (Android 9), onde o teste 5 passou. Falta o tablet. Esse teste era a condição para aceitar esta decisão no celular; o estado segue **proposto** até a aprovação do Murilo.

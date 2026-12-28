@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-28",
+  "device": {
+    "model": "Samsung SM-G950F (Galaxy S8)",
+    "android": "9",
+    "api": 28,
+    "webview": "com.android.chrome 131.0.6778.200"
+  },
+  "apkSha256": "fb3286791fb1bccc66a4173f9d3bb84546bb7942328c2e888cc4c068f2f93139",
+  "procedure": [
+    "airplane mode on",
+    "'Gravar sem parar'",
+    "adb shell am force-stop during writes",
+    "adb reboot",
+    "open the app and tap 'Verificar'"
+  ],
+  "nativeSqlite": "3.50.1",
+  "journalMode": "wal",
+  "synchronous": "FULL",
+  "rounds": 1,
+  "storedMarks": 841,
+  "confirmedInLog": 413,
+  "lostConfirmed": 0,
+  "integrity": "ok",
+  "marksWithoutOutbox": 0,
+  "outboxWithoutMark": 0,
+  "outbox": 841,
+  "sequence": {
+    "stored": "0..840 without gaps",
+    "confirmedInLog": "427..839",
+    "note": "0..426 were written before the log capture was restarted; 840 was committed but its confirmation was not logged before the force-stop"
+  }
+}
