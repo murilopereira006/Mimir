@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-28",
+  "device": {
+    "model": "Samsung SM-G950F (Galaxy S8)",
+    "android": "9",
+    "api": 28,
+    "webview": "com.android.chrome 131.0.6778.200"
+  },
+  "apkSha256": "fb3286791fb1bccc66a4173f9d3bb84546bb7942328c2e888cc4c068f2f93139",
+  "nativeSqlite": "3.50.1",
+  "control": {
+    "protection": "none",
+    "scriptsThatRan": [
+      "inline-script",
+      "svg-script",
+      "onerror",
+      "svg-onload",
+      "external-script"
+    ],
+    "reachedCapacitorBridge": true,
+    "storageRead": true,
+    "canaryRequests": [
+      "/css-body",
+      "/css-import",
+      "/external-script",
+      "/external-script-img",
+      "/font",
+      "/iframe",
+      "/inline-script",
+      "/inline-script-img",
+      "/inline-style",
+      "/meta-refresh",
+      "/object",
+      "/onerror",
+      "/onerror-img",
+      "/poster",
+      "/prefetch",
+      "/remote-css",
+      "/remote-img",
+      "/svg-onload",
+      "/svg-onload-img",
+      "/svg-script",
+      "/svg-script-img"
+    ],
+    "notExercised": [
+      "srcdoc chapter (reader stopped after the meta refresh in chapter 5)",
+      "javascript: link"
+    ],
+    "readerErrorLoop": "after the meta refresh the paginator threw and kept logging ResizeObserver errors (more than 15000 log lines)"
+  },
+  "protected": {
+    "protection": "CSP and sanitizer",
+    "lastSectionReached": 6,
+    "sections": 6,
+    "scriptsThatRan": [],
+    "storageRead": false,
+    "canaryRequests": [],
+    "resizeObserverErrors": 0,
+    "bridgeWorked": true
+  },
+  "cspOnlyProbe": {
+    "method": "synthetic blob: iframe (not the EPUB) injected through WebView DevTools, sandbox allow-same-origin allow-scripts",
+    "protectedPage": {
+      "scriptsThatRan": [],
+      "canaryRequests": [],
+      "attempted": [
+        "inline script",
+        "remote image",
+        "srcdoc script",
+        "javascript: URL"
+      ]
+    },
+    "controlPage": {
+      "scriptsThatRan": [
+        "inline",
+        "srcdoc",
+        "jsurl"
+      ],
+      "canaryRequests": [
+        "img",
+        "inline",
+        "srcdoc",
+        "jsurl"
+      ]
+    }
+  }
+}

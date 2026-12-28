@@ -1,6 +1,6 @@
 # Fase 0: relatório
 
-27/12/2026. **A fase 0 não está concluída.** O APK de debug já compila no computador do Murilo, mas nenhum teste foi executado num aparelho Android nem no Ryzen.
+27/12/2026, atualizado em 28/12. **A fase 0 não está concluída.** O teste 6 passou num celular Android. Os testes 1, 2 e 5 ainda não rodaram em aparelho, nada rodou em tablet nem no Ryzen.
 
 ## 1. Situação dos sete testes
 
@@ -11,7 +11,7 @@
 | 3. Narração em pt-BR | **Pendente de escuta e Ryzen** | Capítulo de 21,9 min gerado | Suas notas; medição no Ryzen |
 | 4. Palavra por palavra | **Pendente de marcação humana** | Kit com 99 + 97 + 38 palavras | Você marcar; calcular |
 | 5. Persistência offline | **Pendente de aparelho** (web passou) | 0 perdas em 30 encerramentos | Android; SQLite nativo |
-| 6. Segurança do EPUB | **Pendente de aparelho** (web passou) | Ataques bloqueados | WebView do Android |
+| 6. Segurança do EPUB | **Aprovado no celular**; tablet pendente | Ataques bloqueados | Tablet |
 | 7. Conflitos | **Aprovado** | 7 cenários e 10.000 sequências | Nada para a fase 0 |
 
 ## 2. Evidências
@@ -49,6 +49,16 @@ No mesmo computador passaram: lint e formato, tipos, 9 testes de unidade, teste 
 
 Duas correções foram necessárias: o `fetch:foliate` baixava para a pasta errada quando o caminho tinha espaço ou acento; e o AGP pedia Build-Tools 36, então o projeto agora fixa o 37.0.0.
 
+## 2.2 Teste 6 no Galaxy S8 (Android 9, WebView 131.0.6778.200)
+
+Resultado em [test6-android.json](results/test6-android.json). SQLite nativo 3.50.1.
+
+- **Controle, sem proteção:** rodaram 5 scripts do livro, todos alcançando a ponte do Capacitor; o armazenamento foi lido; o servidor-isca recebeu 21 requisições diferentes.
+- **Protegido (CSP e sanitização):** os 6 capítulos abriram, nenhum script, armazenamento não lido, nenhuma requisição, e os botões e a ponte nativa funcionaram.
+- **Só a CSP:** um teste sintético (quadro `blob:` injetado pelo DevTools, não o EPUB) teve script, imagem, `srcdoc` e `javascript:` bloqueados na página protegida; na página sem CSP os quatro saíram.
+- **Limite:** no controle, o redirecionamento do capítulo 5 travou o leitor, então o capítulo `srcdoc` e o link `javascript:` do EPUB não foram exercitados ali.
+- **Fragilidade encontrada:** quando o capítulo navega para fora, o paginador do foliate-js lança erros e entra em laço (`ResizeObserver`, mais de 15 mil linhas de log), com a área do livro em branco. Aconteceu só sem proteção. A fase 1 precisa tratar um capítulo que se torne inacessível.
+
 ## 3. Comprovado (só no contêiner)
 
 - Âncoras estáveis entre layouts e recuperáveis quando o arquivo muda.
@@ -60,7 +70,7 @@ Duas correções foram necessárias: o `fetch:foliate` baixava para a pasta erra
 
 ## 4. Não comprovado
 
-- Qualquer comportamento em aparelho: abrir o app, plugin SQLite em execução, player, CSP na WebView, menu nativo de seleção. A compilação está comprovada (seção 2.1).
+- Em aparelho: marcações, persistência sob encerramento forçado, player de áudio, menu nativo de seleção e tudo no tablet.
 - Qualidade da voz. Precisão por palavra (só há concordância entre métodos).
 - Desempenho no Ryzen. Bateria. Geração de áudio dentro da imagem do narrador.
 
@@ -124,4 +134,4 @@ Restam na fase 0 cerca de **9 a 14 h suas**, mais 4 a 12 h de correções se alg
 
 ## 11. Recomendação sobre a fase 1
 
-**Ainda não começar.** O critério do plano é os testes 1, 5 e 6 passarem, e os três dependem do aparelho. O maior risco é a CSP não alcançar o conteúdo `blob:` na WebView. O APK de debug está pronto; o próximo passo é instalá-lo e rodar os testes 6, 5 e 1, nessa ordem. Os resultados na web não indicam motivo para mudar a arquitetura.
+**Ainda não começar.** O critério do plano é os testes 1, 5 e 6 passarem. O 6 passou no celular, e o maior risco (a CSP não alcançar conteúdo `blob:` na WebView) não se confirmou nesse aparelho. Faltam o 5 e o 1, e o tablet. Os resultados não indicam motivo para mudar a arquitetura.
