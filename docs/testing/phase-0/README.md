@@ -74,13 +74,30 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 | 5 | `adb logcat \| grep CONFIRMED > confirmadas.log`; modo avião; "Gravar sem parar"; `adb shell am force-stop dev.mimir.phase0`; reiniciar o aparelho; "Verificar" | Total de marcas ≥ confirmadas, integridade ok, zero sem outbox |
 | 6 | `node tools/make-hostile.mjs`, `node tools/canary.mjs`, `adb reverse tcp:9999 tcp:9999`. Abrir `hostile.epub` primeiro em "Controle sem CSP", folhear, "Ataques"; depois em "Protegido" | No controle há ataques; no protegido, nenhum script e nenhum `CANARY HIT` |
 
-### Teste 2: o que é manual e o que o `adb` cobre
+### Teste 2: roteiro de 60 min
 
-O documento PHASE_0, com o roteiro de 60 min, não está no repositório. Antes de começar, carregue o aparelho.
+Antes: carregar o aparelho, desligar o modo avião e manter a economia de bateria no padrão. Anotar a bateria no início e no fim.
 
-- **À mão:** tocar "Iniciar"; usar um fone Bluetooth (botões de pausa, desligar e religar o fone); bloquear a tela e usar os controles da notificação; tocar áudio em outro app e voltar; ouvir se houve parada ou salto; "Copiar registro" no fim.
-- **Pelo computador (ainda não exercitado):** `adb shell dumpsys media_session` (estado e posição), `adb shell dumpsys battery` (nível), `adb logcat | grep AUDIO` (registro do app), `adb shell input keyevent KEYCODE_MEDIA_PLAY_PAUSE` e `KEYCODE_SLEEP`.
-- **Já conferido sem tocar som:** o APK contém o capítulo e a tela "Áudio" o carrega (1.313 s).
+| Minuto | Ação | Quem |
+|---|---|---|
+| 0 | "Iniciar" e bloquear a tela | à mão |
+| 10 | Pausar e continuar pela tela bloqueada | à mão |
+| 15 | Avançar e voltar 15 s | à mão |
+| 20 | Alternar entre três apps | à mão |
+| 25 | Mudar para 1,5× | à mão |
+| 30 | Outro app toca áudio por 30 s | à mão |
+| 40 | Conectar e desconectar um fone Bluetooth | à mão |
+| 45 a 60 | Tela bloqueada, sem tocar no aparelho | ninguém |
+
+Registrar, após cada ação, a posição informada pelo player contra o áudio real, e o atraso de saída. **Aprovado** se não houver parada indevida e o erro de posição ficar em até 250 ms. Falha que se resolve por configuração: corrigir e repetir. Falha do plugin: plugin próprio com Media3, +15 a 25 h.
+
+**Registro passivo pelo cabo** (não controla a reprodução; grava estado e posição da sessão de mídia, bateria e linhas `AUDIO` do app), a partir de `experiments/phase-0`:
+
+```bash
+node tools/audio-log.mjs
+```
+
+Limites: o registro não mede o áudio que sai do fone, então a posição real e o atraso de saída dependem de ouvido ou de uma gravação externa. Se o cabo carregar o aparelho, a medida de bateria não vale (o campo `powered` indica). A leitura da sessão de mídia ainda não foi conferida com áudio tocando.
 
 No teste 6, se o controle também não registrar nada, o teste é **inconclusivo**, não aprovado. Confira ainda em "Protegido" que os botões do app funcionam: a CSP não pode bloquear a ponte do Capacitor.
 
