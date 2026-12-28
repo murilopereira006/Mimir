@@ -1,0 +1,6 @@
+material/
+models/
+out/
+hostile.epub
+.env
+node_modules/
