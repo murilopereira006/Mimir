@@ -18,7 +18,9 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
-                "patterns": [{ "group": ["**/foliate-js/**"], "message": "Only packages/reader may import foliate-js." }]
+                "patterns": [
+                  { "group": ["**/foliate-js/**"], "message": "Only packages/reader may import foliate-js." }
+                ]
               }
             }
           }

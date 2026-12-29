@@ -131,7 +131,18 @@ export class Library {
       {
         sql: `INSERT INTO book_files (id, edition_id, sha256, format, size_bytes, original_name, imported_at,
               text_index_version, text_length, created_at, updated_at) VALUES (?,?,?,'epub',?,?,?,?,?,?,?)`,
-        args: [file, edition, book.sha256, book.sizeBytes, book.originalName, at, book.textIndexVersion, book.textLength, at, at],
+        args: [
+          file,
+          edition,
+          book.sha256,
+          book.sizeBytes,
+          book.originalName,
+          at,
+          book.textIndexVersion,
+          book.textLength,
+          at,
+          at,
+        ],
       },
       {
         sql: 'INSERT INTO reading_cycles (id, edition_id, number, started_at, created_at, updated_at) VALUES (?,?,1,?,?,?)',
@@ -223,7 +234,16 @@ export class Library {
       {
         sql: `INSERT INTO reading_sessions (id, cycle_id, device_id, mode, started_at, ended_at, active_ms,
               from_offset, to_offset) VALUES (?,?,?,'read',?,?,?,?,?)`,
-        args: [uuidv7(s.startedAt), s.cycleId, s.deviceId, s.startedAt, s.endedAt, s.activeMs, s.fromOffset, s.toOffset],
+        args: [
+          uuidv7(s.startedAt),
+          s.cycleId,
+          s.deviceId,
+          s.startedAt,
+          s.endedAt,
+          s.activeMs,
+          s.fromOffset,
+          s.toOffset,
+        ],
       },
     ]);
   }

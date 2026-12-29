@@ -12,7 +12,10 @@ export interface SearchHit {
 /** Lower case without accents, keeping one character for each original one so offsets stay valid. */
 const fold = (text: string): string =>
   text.replace(/[^\x20-\x7e\n]|[A-Z]/g, (char) => {
-    const folded = char.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    const folded = char
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase();
     return folded.length === char.length ? folded : char;
   });
 

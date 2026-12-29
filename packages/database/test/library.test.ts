@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Library, migrate, MIGRATIONS, type NewBook } from '../src/index.ts';
+import { Library, MIGRATIONS, migrate, type NewBook } from '../src/index.ts';
 import { nodeDatabase } from './node-database.ts';
 
 const book: NewBook = {
