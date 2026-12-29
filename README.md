@@ -4,8 +4,8 @@
 
 Mimir is an offline-first EPUB reader in development for Android and the web. It brings two habits from paper books to the screen — pencil marks for passages worth remembering and sticky notes for things you want to do later.
 
-> **Project status — Phase 1 · Library and reader**
-> You can import DRM-free EPUBs and read them offline on the web (PWA) and on Android (debug build). Pencil marks, sticky notes, sync and narration are not built yet, and there is no release.
+> **Project status — Phase 2 · Marks, sticky notes and notebook**
+> You can import DRM-free EPUBs, read them offline, mark passages, add sticky notes, keep a notebook and export it as JSON or Markdown, on the web (PWA) and on Android (debug build). Sync and narration are not built yet, and there is no release.
 
 ## From a passage to a conversation
 
