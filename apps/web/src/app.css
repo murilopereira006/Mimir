@@ -623,3 +623,20 @@ blockquote small {
   align-items: center;
   min-height: 44px;
 }
+.sync-status {
+  font-weight: 600;
+}
+.conflicts .version {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.conflicts .version p {
+  margin: 4px 0 8px;
+  white-space: pre-wrap;
+}
+.elsewhere {
+  top: 64px;
+  bottom: auto;
+}

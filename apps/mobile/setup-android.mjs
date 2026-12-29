@@ -35,13 +35,10 @@ const manifest = 'android/app/src/main/AndroidManifest.xml';
 edit(manifest, 'android:allowBackup="false"', (t) =>
   t.replace('android:allowBackup="true"', 'android:allowBackup="false"'),
 );
-// Phase 1 has no server: the app must not be able to reach the network at all.
-edit(manifest, 'tools:node="remove"', (t) =>
-  t
-    .replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ')
-    .replace(
-      /<uses-permission android:name="android.permission.INTERNET"\s*\/>/,
-      '<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />',
-    ),
+// The app talks to the user's own server, over HTTPS only. Older checkouts had removed the permission.
+const before = readFileSync(manifest, 'utf8');
+writeFileSync(manifest, before.replace(' tools:node="remove"', ''));
+edit(manifest, 'networkSecurityConfig', (t) =>
+  t.replace('<application', '<application\n        android:networkSecurityConfig="@xml/network_security_config"'),
 );
 cap('sync', 'android');

@@ -10,6 +10,7 @@ import { exportFile } from '../notes/export.ts';
 import { NoteCard } from '../notes/NoteCard.tsx';
 import { type Notes, useNotes } from '../notes/useNotes.ts';
 import type { Storage } from '../platform/index.ts';
+import { useSync } from '../sync/useSync.ts';
 
 const PAGE = 100;
 const DAYS = { all: 0, week: 7, month: 30, year: 365 } as const;
@@ -64,7 +65,8 @@ const unique = (values: [value: string, label: string][]) => [
 ];
 
 export function NotebookScreen({ storage }: { storage: Storage }) {
-  const { notes, refresh } = useNotes(storage.notebook);
+  const { revision } = useSync(storage.sync);
+  const { notes, refresh } = useNotes(storage.notebook, undefined, revision);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(NO_FILTERS);
   const [sort, setSort] = useState<Sort>('created');

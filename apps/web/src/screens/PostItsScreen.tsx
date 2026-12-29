@@ -7,6 +7,7 @@ import { AnnotationSheet } from '../notes/AnnotationSheet.tsx';
 import { NoteCard } from '../notes/NoteCard.tsx';
 import { type Notes, useNotes } from '../notes/useNotes.ts';
 import type { Storage } from '../platform/index.ts';
+import { useSync } from '../sync/useSync.ts';
 
 type Group = 'category' | 'person' | 'project';
 type State = PostItState | 'all';
@@ -29,7 +30,8 @@ function sections(notes: Notes, items: Annotation[], group: Group): Section[] {
 }
 
 export function PostItsScreen({ storage }: { storage: Storage }) {
-  const { notes, refresh } = useNotes(storage.notebook);
+  const { revision } = useSync(storage.sync);
+  const { notes, refresh } = useNotes(storage.notebook, undefined, revision);
   const [state, setState] = useState<State>('pending');
   const [group, setGroup] = useState<Group>('category');
   /** Everything about one person or project, from every book and in every state. */

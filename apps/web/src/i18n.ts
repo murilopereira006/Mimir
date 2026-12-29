@@ -235,4 +235,72 @@ export const t = {
     n === 0
       ? ''
       : `${n === 1 ? '1 marcação continua' : `${n} marcações continuam`} no Caderno e ${n === 1 ? 'volta' : 'voltam'} ao texto se você importar o mesmo arquivo.`,
+
+  downloading: 'Baixando do servidor…',
+  downloadFailed: 'Não foi possível baixar. Confira a conexão com o servidor.',
+  onServer: 'No servidor',
+  removeEverywhere:
+    'O livro sai da biblioteca deste e dos outros aparelhos conectados. O progresso é mantido e volta se você importar o mesmo arquivo.',
+
+  server: 'Servidor',
+  serverHint: 'Opcional. Conecte ao seu servidor Mimir para sincronizar aparelhos. Sem ele, tudo continua funcionando.',
+  serverHintWeb:
+    'Opcional. Entre com a sua conta deste servidor para sincronizar aparelhos. Sem isso, tudo continua funcionando.',
+  address: 'Endereço do servidor',
+  username: 'Usuário',
+  password: 'Senha',
+  deviceName: 'Nome deste aparelho',
+  deviceAndroid: 'Celular Android',
+  deviceWeb: 'Navegador',
+  testServer: 'Testar endereço',
+  serverFound: 'Servidor Mimir encontrado.',
+  signIn: 'Entrar',
+  signInAgain: 'Entrar de novo',
+  signOut: 'Sair do servidor',
+  connectedAs: (name: string) => `Conectado como ${name}`,
+  connectErrors: {
+    address: 'Endereço inválido. Use HTTPS, por exemplo https://mimir.casa.',
+    unreachable: 'O servidor não respondeu. Confira o endereço, a rede e a VPN.',
+    'not-mimir': 'Não há um servidor Mimir neste endereço.',
+    version: 'O servidor e o app são de versões incompatíveis. Atualize o mais antigo.',
+    credentials: 'Usuário ou senha incorretos.',
+    'too-many': 'Muitas tentativas. Espere alguns minutos.',
+    unknown: 'O servidor respondeu com um erro.',
+  },
+  syncDone: 'Tudo salvo e sincronizado',
+  syncPending: (n: number) =>
+    n === 0
+      ? 'Sem conexão com o servidor. Tudo salvo neste aparelho.'
+      : `Salvo neste aparelho. ${n === 1 ? '1 mudança' : `${n} mudanças`} para enviar`,
+  syncing: 'Sincronizando',
+  syncFailed: 'Não foi possível sincronizar: o servidor respondeu com um erro. Os dados continuam neste aparelho.',
+  syncSignedOut: 'O acesso deste aparelho foi encerrado. Os dados continuam aqui. Entre de novo para sincronizar.',
+  syncProblems: (n: number) =>
+    `${n === 1 ? '1 item recusado' : `${n} itens recusados`} pelo servidor. O dado local foi mantido.`,
+  syncConflicts: (n: number) =>
+    n === 1 ? '1 comentário precisa da sua escolha' : `${n} comentários precisam da sua escolha`,
+  syncNow: 'Sincronizar agora',
+  devices: 'Aparelhos',
+  thisDevice: 'Este aparelho',
+  lastSeen: (when: string) => `Visto em ${when}`,
+  revoke: 'Revogar',
+  recovered: 'Recuperados',
+  recoveredHint: 'Textos escritos em marcações que já tinham sido apagadas de vez em outro aparelho.',
+  discard: 'Descartar',
+  serverBooks: 'Livros do servidor',
+  showServerBooks: 'Ver livros do servidor',
+  noServerBooks: 'O servidor não tem livros na pasta compartilhada.',
+  add: 'Adicionar',
+  addServerBook: (name: string) => `Adicionar ${name}`,
+
+  conflictTitle: 'Versões do comentário',
+  conflictHint: 'Este comentário foi escrito em dois aparelhos ao mesmo tempo. Escolha qual fica.',
+  conflictBadge: 'Escolher versão',
+  keptVersion: 'Versão atual',
+  otherVersion: 'Outra versão',
+  useThisVersion: 'Usar esta',
+  joinVersions: 'Juntar as duas',
+  readElsewhere: (p: number) => `Outro aparelho está em ${Math.round(p)}% do livro`,
+  goThere: 'Ir para lá',
+  stayHere: 'Ficar',
 };

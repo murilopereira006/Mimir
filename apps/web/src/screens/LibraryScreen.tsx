@@ -2,10 +2,11 @@ import type { Book } from '@mimir/database';
 import { Button, EmptyState, Icon, IconButton, ProgressBar, Sheet } from '@mimir/ui';
 import { type ChangeEvent, type DragEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '../i18n.ts';
-import { type ImportResult, importFiles } from '../importer.ts';
+import { type ImportResult, importError, importFiles, receiveFile } from '../importer.ts';
 import { openReader } from '../navigation.ts';
 import { readFile, removeFile } from '../platform/files.ts';
 import { isNative, type Storage } from '../platform/index.ts';
+import { useSync } from '../sync/useSync.ts';
 import { VersionSheet } from './VersionSheet.tsx';
 
 const canPickFolders =
@@ -54,10 +55,41 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
 
-  const refresh = useCallback(async () => setBooks(await library.list()), [library]);
+  /** Books known from another device whose file is not here yet. */
+  const [remote, setRemote] = useState<ReadonlySet<string>>(new Set());
+  const [downloadError, setDownloadError] = useState('');
+  const { connection, revision } = useSync(storage.sync);
+
+  const refresh = useCallback(async () => {
+    const list = await library.list();
+    const present = await Promise.all(list.map((b) => readFile('books', b.sha256)));
+    setRemote(new Set(list.filter((_, i) => !present[i]).map((b) => b.fileId)));
+    setBooks(list);
+  }, [library]);
   useEffect(() => {
+    void revision;
     void refresh();
-  }, [refresh]);
+  }, [refresh, revision]);
+
+  const open = async (book: Book) => {
+    if (!remote.has(book.fileId)) return openReader(book.fileId);
+    const server = storage.sync.server;
+    if (busy) return;
+    setDownloadError('');
+    setBusy({ file: book.title, step: t.downloading });
+    try {
+      if (!server) throw new Error('No server');
+      const blob = await server.getBlob(book.sha256);
+      await receiveFile(book.sha256, book.coverSha256, new File([blob], `${book.title}.epub`));
+      await refresh();
+      openReader(book.fileId);
+    } catch (error) {
+      console.warn('The book was not downloaded', error);
+      setDownloadError(importError(error) === t.errors.unknown ? t.downloadFailed : importError(error));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const add = async (files: File[]) => {
     if (busy || files.length === 0) return;
@@ -145,11 +177,15 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
 
       {busy && (
         <div className="busy" role="status">
-          <strong>
-            {t.importing}: {busy.file}
-          </strong>
+          <strong>{busy.step === t.downloading ? busy.file : `${t.importing}: ${busy.file}`}</strong>
           <span>{busy.step}</span>
         </div>
+      )}
+
+      {downloadError && (
+        <p className="warning" role="alert">
+          {downloadError}
+        </p>
       )}
 
       {books.length === 0 ? (
@@ -168,7 +204,7 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
           {current && !needle && (
             <section aria-labelledby="continue">
               <h2 id="continue">{t.continueReading}</h2>
-              <button type="button" className="continue" onClick={() => openReader(current.fileId)}>
+              <button type="button" className="continue" onClick={() => void open(current)}>
                 <Cover book={current} />
                 <span>
                   <strong>{current.title}</strong>
@@ -194,12 +230,12 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
           <ul className="grid">
             {shown.map((book) => (
               <li key={book.fileId}>
-                <button type="button" className="card" onClick={() => openReader(book.fileId)}>
+                <button type="button" className="card" onClick={() => void open(book)}>
                   <Cover book={book} />
                   <strong>{book.title}</strong>
                   <small>{book.authors || t.unknownAuthor}</small>
                   <ProgressBar value={book.percentage} label={book.title} />
-                  <small>{status(book)}</small>
+                  <small>{remote.has(book.fileId) ? t.onServer : status(book)}</small>
                 </button>
                 <IconButton icon="more" label={t.bookOptions(book.title)} onClick={() => void options(book)} />
               </li>
@@ -222,7 +258,7 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
           >
             {t.replaceFile}
           </Button>
-          <p>{t.removeConfirm}</p>
+          <p>{connection ? t.removeEverywhere : t.removeConfirm}</p>
           <p>{t.marksKept(selected.marks)}</p>
           <div className="actions">
             <Button kind="ghost" onClick={() => setSelected(null)}>

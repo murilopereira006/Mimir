@@ -69,6 +69,34 @@ function Relocate({ storage, note, onDone }: { storage: Storage; note: Annotatio
   );
 }
 
+/** Comments written on two devices at the same time: the user chooses, nothing is thrown away. */
+function Conflicts({ note, onChoose }: { note: Annotation; onChoose: (body: string) => Promise<void> }) {
+  const choose = (body: string) => void onChoose(body).catch((error) => console.error('Not resolved', error));
+  return (
+    <section className="conflicts" aria-label={t.conflictTitle}>
+      <p className="warning">
+        <Icon name="alert" size={18} />
+        {t.conflictHint}
+      </p>
+      {[{ id: 'current', body: note.comment }, ...note.conflicts].map((version, i) => (
+        <div key={version.id} className="version">
+          <small>{i === 0 ? t.keptVersion : t.otherVersion}</small>
+          <p>{version.body || t.emptyComment}</p>
+          <Button kind="outline" onClick={() => choose(version.body)}>
+            {t.useThisVersion}
+          </Button>
+        </div>
+      ))}
+      <Button
+        kind="ghost"
+        onClick={() => choose([note.comment, ...note.conflicts.map((c) => c.body)].filter(Boolean).join('\n\n'))}
+      >
+        {t.joinVersions}
+      </Button>
+    </section>
+  );
+}
+
 export function AnnotationSheet(props: {
   storage: Storage;
   notes: Notes;
@@ -99,24 +127,28 @@ export function AnnotationSheet(props: {
       .catch((error) => console.warn('Versions not read', error));
   }, [notebook, note.id]);
 
+  // Only what the user changed is written: the mark may be updated from another device while open.
+  const opened = useRef(note);
   const save = async () => {
-    await notebook.setComment(note.id, comment);
+    const before = opened.current;
+    if (comment !== before.comment) await notebook.setComment(note.id, comment, before.revisionId);
     const names = tags
       .split(',')
       .map((tag) => tag.trim())
       .filter(Boolean);
-    if (names.join('\n') !== note.tags.join('\n')) await notebook.setTags(note.id, names);
+    if (names.join('\n') !== before.tags.join('\n')) await notebook.setTags(note.id, names);
     if (note.postit) {
       const resolve = async (table: 'people' | 'projects', id: string, name: string) => {
         if (id !== NEW) return id || null;
         return name.trim() ? notebook.saveNamed(table, { name }) : null;
       };
+      const old = before.postit;
       await notebook.updatePostIt(note.id, {
-        title: title.trim(),
-        categoryId,
-        state,
-        personId: await resolve('people', personId, personName),
-        projectId: await resolve('projects', projectId, projectName),
+        ...(title.trim() !== old?.title && { title: title.trim() }),
+        ...(categoryId !== old?.categoryId && { categoryId }),
+        ...(state !== old?.state && { state }),
+        ...(personId !== (old?.personId ?? '') && { personId: await resolve('people', personId, personName) }),
+        ...(projectId !== (old?.projectId ?? '') && { projectId: await resolve('projects', projectId, projectName) }),
       });
     }
   };
@@ -156,6 +188,16 @@ export function AnnotationSheet(props: {
           storage={storage}
           note={note}
           onDone={() => {
+            props.onChanged();
+            props.onClose();
+          }}
+        />
+      )}
+      {note.conflicts.length > 0 && (
+        <Conflicts
+          note={note}
+          onChoose={async (body) => {
+            await notebook.resolveConflicts(note.id, body);
             props.onChanged();
             props.onClose();
           }}

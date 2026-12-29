@@ -34,6 +34,7 @@ import { loadMap } from '../reader/load-map.ts';
 import { AppearanceSheet, SearchSheet, TocSheet } from '../reader/panels.tsx';
 import { SelectionBar } from '../reader/SelectionBar.tsx';
 import { ReadingSessionController } from '../reader/session.ts';
+import { useSync } from '../sync/useSync.ts';
 
 type Panel = 'toc' | 'search' | 'appearance' | null;
 
@@ -81,7 +82,24 @@ export function ReaderScreen(props: { storage: Storage; fileId: string; focus: s
   const [placing, setPlacing] = useState(place);
   const [focused, setFocused] = useState(focus);
   const [leftHanded, setLeftHanded] = useState(false);
-  const { notes, refresh } = useNotes(notebook, book?.editionId ?? null);
+  const { revision } = useSync(storage.sync);
+  const { notes, refresh } = useNotes(notebook, book?.editionId ?? null, revision);
+  /** A position reached on another device, waiting for the user to decide. */
+  const [elsewhere, setElsewhere] = useState<Progress | null>(null);
+
+  useEffect(() => {
+    const controller = session.current;
+    if (!revision || !controller) return;
+    library
+      .progress(fileId)
+      .then((stored) => {
+        if (controller !== session.current) return;
+        const moved = controller.farFrom(stored.offset) && stored.cfi !== null;
+        controller.adopt(stored);
+        if (moved) setElsewhere(stored);
+      })
+      .catch((error) => console.warn('Progress from the server was not read', error));
+  }, [revision, library, fileId]);
 
   const turn = async (direction: 'next' | 'previous') => {
     session.current?.touch();
@@ -443,6 +461,25 @@ export function ReaderScreen(props: { storage: Storage; fileId: string; focus: s
           <EmptyState icon="alert" title={t.chapterFailed} body="">
             <Button onClick={() => void jump((e) => e.goToSection(failedSection + 1))}>{t.skipChapter}</Button>
           </EmptyState>
+        </div>
+      )}
+
+      {elsewhere && (
+        <div className="toast elsewhere" role="status">
+          <span>{t.readElsewhere(elsewhere.percentage)}</span>
+          <button
+            type="button"
+            onClick={() => {
+              const { cfi } = elsewhere;
+              setElsewhere(null);
+              if (cfi) void jump((e) => e.goToHref(cfi));
+            }}
+          >
+            {t.goThere}
+          </button>
+          <button type="button" onClick={() => setElsewhere(null)}>
+            {t.stayHere}
+          </button>
         </div>
       )}
 

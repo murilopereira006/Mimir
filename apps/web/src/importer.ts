@@ -91,3 +91,19 @@ export async function addVersion(library: Library, book: Book, file: File): Prom
 }
 
 export const importError = messageOf;
+
+/** Brings the file of a book that is already in the library, downloaded from the server. */
+export async function receiveFile(sha: string, coverName: string | null, file: File): Promise<void> {
+  await validateEpub(file);
+  if ((await sha256(file)) !== sha) throw new ImportError('corrupt');
+  const opened = await openBook(file);
+  try {
+    const map = await buildContentMap(opened, sha);
+    const info = await readBookInfo(opened, file.name);
+    await writeFile('books', sha, file);
+    await writeFile('maps', sha, JSON.stringify(map));
+    if (info.cover && coverName) await writeFile('covers', coverName, info.cover);
+  } finally {
+    opened.destroy?.();
+  }
+}

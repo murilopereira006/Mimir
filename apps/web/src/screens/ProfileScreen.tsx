@@ -7,6 +7,8 @@ import { COLOR_NAMES, colorOf, ICONS, iconOf } from '../notes/categories.ts';
 import { exportFile } from '../notes/export.ts';
 import { type Notes, useNotes } from '../notes/useNotes.ts';
 import type { Storage } from '../platform/index.ts';
+import { useSync } from '../sync/useSync.ts';
+import { ServerSection } from './ServerSection.tsx';
 
 const MAX_BACKUP = 100 * 1024 * 1024;
 
@@ -194,14 +196,15 @@ function Categories({ storage, notes, onChanged }: { storage: Storage; notes: No
   );
 }
 
-function Trash({ storage }: { storage: Storage }) {
+function Trash({ storage, revision }: { storage: Storage; revision: number }) {
   const [items, setItems] = useState<Annotation[] | null>(null);
   const [confirming, setConfirming] = useState(false);
   const { notebook } = storage;
   const refresh = useCallback(async () => setItems(await notebook.list({ trashed: true })), [notebook]);
   useEffect(() => {
+    void revision;
     void refresh();
-  }, [refresh]);
+  }, [refresh, revision]);
   if (!items) return null;
   return (
     <section>
@@ -249,7 +252,8 @@ function Trash({ storage }: { storage: Storage }) {
 }
 
 export function ProfileScreen({ storage }: { storage: Storage }) {
-  const { notes, refresh } = useNotes(storage.notebook);
+  const { revision } = useSync(storage.sync);
+  const { notes, refresh } = useNotes(storage.notebook, undefined, revision);
   const [hand, setHand] = useState<'right' | 'left'>('right');
   const [message, setMessage] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -281,6 +285,7 @@ export function ProfileScreen({ storage }: { storage: Storage }) {
   return (
     <main className="screen with-nav">
       <h1>{t.profile}</h1>
+      <ServerSection storage={storage} />
       <section>
         <h2>{t.data}</h2>
         <p className="count">{t.dataHint}</p>
@@ -337,7 +342,7 @@ export function ProfileScreen({ storage }: { storage: Storage }) {
         items={notes.projects}
         onChanged={() => void refresh()}
       />
-      <Trash storage={storage} />
+      <Trash storage={storage} revision={revision} />
     </main>
   );
 }

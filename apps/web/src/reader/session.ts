@@ -39,6 +39,22 @@ export class ReadingSessionController {
     this.fromOffset = progress.offset;
   }
 
+  /** What was read on another device joins what was read here. The position is not moved. */
+  adopt(other: Progress): void {
+    const readRanges = mergeRanges([...this.progress.readRanges, ...other.readRanges]);
+    this.progress = {
+      ...this.progress,
+      readRanges,
+      percentage: Math.max(this.progress.percentage, other.percentage),
+      furthestOffset: Math.max(this.progress.furthestOffset, other.furthestOffset),
+    };
+  }
+
+  /** True when the other position is more than 1% of the book away (SYNC_PROTOCOL 5). */
+  farFrom(offset: number): boolean {
+    return Math.abs(offset - this.progress.offset) > this.total / 100;
+  }
+
   touch(): void {
     const at = this.now();
     this.activeMs += Math.min(at - this.lastActivity, IDLE_MS);

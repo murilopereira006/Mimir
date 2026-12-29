@@ -4,7 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 /**
  * Layer 4 of SECURITY 2.2. It is inherited by the blob: documents of the book. Only the build gets it:
- * the development server needs inline scripts. There is no server in phase 1, so connect-src is 'self'.
+ * the development server needs inline scripts. The Android app reaches the server the user chooses, so
+ * any HTTPS address is allowed here; the server sends a stricter policy to the web app it serves. Images,
+ * fonts and styles stay local, and scripts from a book never run.
  */
 const CSP = [
   "default-src 'none'",
@@ -14,7 +16,7 @@ const CSP = [
   "font-src 'self' blob: data:",
   "media-src 'self' blob:",
   'frame-src blob:',
-  "connect-src 'self' blob:",
+  "connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:*",
   "worker-src 'self'",
   "manifest-src 'self'",
   "base-uri 'none'",

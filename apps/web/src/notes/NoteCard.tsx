@@ -27,6 +27,7 @@ export function NoteCard({ notes, note, onEdit }: { notes: Notes; note: Annotati
           <KindBadge notes={notes} note={note} />
           {note.postit && note.postit.state !== 'pending' && <span>{t.states[note.postit.state]}</span>}
           {status && <span className="warning">{status}</span>}
+          {note.conflicts.length > 0 && <span className="warning">{t.conflictBadge}</span>}
         </span>
         {note.postit?.title && <strong>{note.postit.title}</strong>}
         <q>{note.anchor.exact}</q>

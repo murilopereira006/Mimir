@@ -9,7 +9,7 @@ export interface Notes {
 }
 
 /** Marks and what organises them, read again after every change. */
-export function useNotes(notebook: Notebook, editionId?: string | null) {
+export function useNotes(notebook: Notebook, editionId?: string | null, revision = 0) {
   const [notes, setNotes] = useState<Notes | null>(null);
   const refresh = useCallback(async () => {
     // null: the edition is not known yet.
@@ -23,7 +23,9 @@ export function useNotes(notebook: Notebook, editionId?: string | null) {
     setNotes({ annotations, categories, people, projects });
   }, [notebook, editionId]);
   useEffect(() => {
+    // `revision` changes when another device sent something.
+    void revision;
     refresh().catch((error) => console.error('Notes could not be read', error));
-  }, [refresh]);
+  }, [refresh, revision]);
   return { notes, refresh };
 }
