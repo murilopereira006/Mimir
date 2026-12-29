@@ -241,6 +241,129 @@ mark {
 .page {
   position: absolute;
   inset: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));
+  /* The outer margin belongs to the tabs, so they never cover text. */
+  right: 32px;
+}
+.left-handed .page {
+  right: 0;
+  left: 32px;
+}
+.margin-tab {
+  position: absolute;
+  right: 0;
+  display: flex;
+  justify-content: flex-end;
+  width: 40px;
+  height: 48px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  animation: appear 120ms ease-out;
+}
+.margin-tab span {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 30px;
+  border-radius: 8px 0 0 8px;
+}
+.left-handed .margin-tab {
+  left: 0;
+  right: auto;
+  justify-content: flex-start;
+}
+.left-handed .margin-tab span {
+  border-radius: 0 8px 8px 0;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.fold {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  right: 0;
+  border: 14px solid var(--brand);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+}
+.selection-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  max-width: 420px;
+  margin: 0 auto;
+  border: 1px solid #4a4a4a;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.selection-bar > div {
+  display: flex;
+  justify-content: space-around;
+}
+.choice {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 64px;
+  padding: 10px 4px 8px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  cursor: pointer;
+}
+.choice span {
+  display: grid;
+  place-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+.selection-bar .expand {
+  border-top: 1px solid var(--surface-3);
+}
+.expand button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.toast {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  color: var(--text);
+}
+.toast span {
+  display: grid;
+  flex: 1;
+}
+.toast button {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.toast button ~ button {
+  margin-left: 0;
 }
 .reader-status {
   position: absolute;
@@ -301,4 +424,201 @@ mark {
   line-height: 24px;
   opacity: 0.75;
   pointer-events: none;
+}
+
+/* Marks, notebook and profile. */
+.with-nav {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+.nav {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--surface-1);
+}
+.nav a {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: 2px;
+  max-width: 140px;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+.nav a[aria-current="page"] {
+  color: var(--accent);
+}
+.screen {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top)) 16px 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.screen h1 {
+  font-size: 28px;
+}
+.screen h2 {
+  font-size: 18px;
+  margin-top: 16px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.notes,
+.list,
+.revisions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  border-radius: var(--radius);
+  background: var(--surface-1);
+}
+.note-body {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.note-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.note-comment {
+  white-space: pre-line;
+}
+q,
+blockquote {
+  font-family: Literata, Georgia, serif;
+  quotes: "“" "”";
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+blockquote {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+blockquote small {
+  display: block;
+  font-family: var(--font-ui);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  font-size: 12px;
+}
+.warning {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #f59e0b;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.list li > button:first-child,
+.list li > span:first-child {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.list li > button:first-child {
+  cursor: pointer;
+}
+.swatch {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.field input,
+.field textarea,
+.field select {
+  min-height: 44px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+}
+.choices label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.choices input {
+  accent-color: var(--text);
+}
+.revisions li {
+  display: grid;
+}
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
 }

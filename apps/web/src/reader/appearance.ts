@@ -12,10 +12,10 @@ import literataBold from '@fontsource/literata/files/literata-latin-700-normal.w
 import type { Appearance } from '@mimir/reader';
 
 export const THEMES = {
-  light: { background: '#f4efe4', foreground: '#1e3b2c', link: '#006935' },
-  sepia: { background: '#f1e4cc', foreground: '#33291c', link: '#5a4200' },
-  dark: { background: '#121212', foreground: '#d9d9d9', link: '#1ed760' },
-  oled: { background: '#000000', foreground: '#c9c9c9', link: '#1ed760' },
+  light: { background: '#f4efe4', foreground: '#1e3b2c', link: '#006935', pencil: '#4a6357', paper: 'light' },
+  sepia: { background: '#f1e4cc', foreground: '#33291c', link: '#5a4200', pencil: '#62543f', paper: 'sepia' },
+  dark: { background: '#121212', foreground: '#d9d9d9', link: '#1ed760', pencil: '#aaa69b', paper: 'dark' },
+  oled: { background: '#000000', foreground: '#c9c9c9', link: '#1ed760', pencil: '#aaa69b', paper: 'dark' },
 } as const;
 
 const FONTS = {
@@ -79,8 +79,12 @@ export function toAppearance(p: Preferences, prefersDark: boolean): Appearance {
     ['italic', 400],
     ['normal', 700],
   ] as const;
+  const { background, foreground, link, paper } = themeOf(p, prefersDark);
   return {
-    ...themeOf(p, prefersDark),
+    background,
+    foreground,
+    link,
+    blend: paper === 'dark' ? 'screen' : 'multiply',
     flow: p.flow,
     fontFamily: font ? `"${font.name}", serif` : null,
     // Absolute URLs: the book is rendered from a blob: document.

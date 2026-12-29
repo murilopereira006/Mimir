@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SqlitePlugin.class);
+        registerPlugin(FilesPlugin.class);
         super.onCreate(savedInstanceState);
 
         // The reader is a history entry, so the system back button must walk the

@@ -1,8 +1,12 @@
-import { Button, EmptyState } from '@mimir/ui';
+import { Button, EmptyState, Icon, type IconName } from '@mimir/ui';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { t } from './i18n.ts';
+import { type Tab, useRoute } from './navigation.ts';
 import { claimTab, openStorage, type Storage } from './platform/index.ts';
 import { LibraryScreen } from './screens/LibraryScreen.tsx';
+import { NotebookScreen } from './screens/NotebookScreen.tsx';
+import { PostItsScreen } from './screens/PostItsScreen.tsx';
+import { ProfileScreen } from './screens/ProfileScreen.tsx';
 import { ReaderScreen } from './screens/ReaderScreen.tsx';
 
 interface Updates {
@@ -14,15 +18,31 @@ type State = { kind: 'loading' } | { kind: 'ready'; storage: Storage } | { kind:
 
 let opened: Promise<Storage> | null = null;
 
-const route = () => /^#\/read\/([\w-]+)$/.exec(location.hash)?.[1] ?? null;
-const subscribeToRoute = (onChange: () => void) => {
-  addEventListener('hashchange', onChange);
-  return () => removeEventListener('hashchange', onChange);
-};
+const TABS: [Tab, IconName][] = [
+  ['library', 'library'],
+  ['notebook', 'notebook'],
+  ['postits', 'postit'],
+  ['profile', 'user'],
+];
+
+const SCREENS = { library: LibraryScreen, notebook: NotebookScreen, postits: PostItsScreen, profile: ProfileScreen };
+
+function Nav({ current }: { current: Tab }) {
+  return (
+    <nav className="nav" aria-label={t.navLabel}>
+      {TABS.map(([tab, icon]) => (
+        <a key={tab} href={`#/${tab}`} aria-current={tab === current ? 'page' : undefined}>
+          <Icon name={icon} />
+          {t.nav[tab]}
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 export function App({ updates }: { updates: Updates }) {
   const [state, setState] = useState<State>({ kind: 'loading' });
-  const fileId = useSyncExternalStore(subscribeToRoute, route);
+  const route = useRoute();
   const update = useSyncExternalStore(updates.subscribe, updates.get);
 
   const start = useCallback(async (steal: boolean) => {
@@ -56,8 +76,18 @@ export function App({ updates }: { updates: Updates }) {
       </EmptyState>
     );
   }
-  const { library } = state.storage;
-  if (fileId) return <ReaderScreen key={fileId} library={library} fileId={fileId} />;
+  if (route.screen === 'read') {
+    return (
+      <ReaderScreen
+        key={`${route.fileId}:${route.mark}:${route.place}`}
+        storage={state.storage}
+        fileId={route.fileId}
+        focus={route.mark}
+        place={route.place}
+      />
+    );
+  }
+  const Screen = SCREENS[route.screen];
   return (
     <>
       {update && (
@@ -68,7 +98,8 @@ export function App({ updates }: { updates: Updates }) {
           </Button>
         </div>
       )}
-      <LibraryScreen library={library} />
+      <Screen storage={state.storage} />
+      <Nav current={route.screen} />
     </>
   );
 }

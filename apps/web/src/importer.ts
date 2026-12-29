@@ -1,5 +1,5 @@
 /** The import pipeline: validate, deduplicate, index, store, record. */
-import type { Library } from '@mimir/database';
+import type { Book, Library } from '@mimir/database';
 import { buildContentMap, ImportError, openBook, readBookInfo, validateEpub } from '@mimir/reader';
 import { t } from './i18n.ts';
 import { writeFile } from './platform/files.ts';
@@ -68,3 +68,26 @@ export async function importFiles(
   }
   return results;
 }
+
+/** Stores another version of the file of a book and returns its id; reading still uses the old one. */
+export async function addVersion(library: Library, book: Book, file: File): Promise<string> {
+  await validateEpub(file);
+  const hash = await sha256(file);
+  const opened = await openBook(file);
+  try {
+    const map = await buildContentMap(opened, hash);
+    await writeFile('books', hash, file);
+    await writeFile('maps', hash, JSON.stringify(map));
+    return await library.addFile(book.editionId, {
+      sha256: hash,
+      sizeBytes: file.size,
+      originalName: file.name,
+      textIndexVersion: map.textIndexVersion,
+      textLength: map.sections.reduce((n, s) => n + s.text.length, 0),
+    });
+  } finally {
+    opened.destroy?.();
+  }
+}
+
+export const importError = messageOf;

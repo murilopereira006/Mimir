@@ -154,7 +154,7 @@ export class Notebook {
     );
     const tags = await this.db.query(
       `SELECT at.annotation_id, t.name FROM annotation_tags at JOIN tags t ON t.id = at.tag_id
-       JOIN annotations a ON a.id = at.annotation_id WHERE ${condition} ORDER BY t.name`,
+       JOIN annotations a ON a.id = at.annotation_id WHERE ${condition} ORDER BY t.name COLLATE NOCASE`,
       args,
     );
     const anchorsOf = new Map<string, Row[]>();

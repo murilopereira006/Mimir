@@ -1,11 +1,12 @@
-import type { Book, Library } from '@mimir/database';
+import type { Book } from '@mimir/database';
 import { Button, EmptyState, Icon, IconButton, ProgressBar, Sheet } from '@mimir/ui';
 import { type ChangeEvent, type DragEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '../i18n.ts';
 import { type ImportResult, importFiles } from '../importer.ts';
 import { openReader } from '../navigation.ts';
 import { readFile, removeFile } from '../platform/files.ts';
-import { isNative } from '../platform/index.ts';
+import { isNative, type Storage } from '../platform/index.ts';
+import { VersionSheet } from './VersionSheet.tsx';
 
 const canPickFolders =
   !isNative && 'webkitdirectory' in HTMLInputElement.prototype && matchMedia('(pointer: fine)').matches;
@@ -13,10 +14,11 @@ const canPickFolders =
 function Cover({ book }: { book: Book }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!book.hasCover) return;
+    const cover = book.coverSha256;
+    if (!cover) return;
     let made: string | null = null;
     let gone = false;
-    readFile('covers', book.sha256)
+    readFile('covers', cover)
       .then((file) => {
         if (!file || gone) return;
         made = URL.createObjectURL(file);
@@ -27,7 +29,7 @@ function Cover({ book }: { book: Book }) {
       gone = true;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [book.sha256, book.hasCover]);
+  }, [book.coverSha256]);
   if (url) return <img className="cover" src={url} alt="" />;
   // A book without cover art shows its title on one of the design gradients.
   const tone = Number.parseInt(book.sha256.slice(0, 2), 16) % 8;
@@ -40,12 +42,14 @@ function Cover({ book }: { book: Book }) {
 
 const status = (book: Book) => (book.status === 'finished' ? t.finished : t.percentRead(book.percentage));
 
-export function LibraryScreen({ library }: { library: Library }) {
+export function LibraryScreen({ storage }: { storage: Storage }) {
+  const { library, notebook } = storage;
   const [books, setBooks] = useState<Book[] | null>(null);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<{ file: string; step: string } | null>(null);
   const [results, setResults] = useState<ImportResult[] | null>(null);
-  const [selected, setSelected] = useState<Book | null>(null);
+  const [selected, setSelected] = useState<{ book: Book; marks: number } | null>(null);
+  const [versions, setVersions] = useState<Book | null>(null);
   const [dragging, setDragging] = useState(false);
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
@@ -74,15 +78,18 @@ export function LibraryScreen({ library }: { library: Library }) {
     void add([...event.dataTransfer.files]);
   };
 
+  const options = async (book: Book) =>
+    setSelected({ book, marks: (await notebook.list({ editionId: book.editionId })).length });
+
   const remove = async (book: Book) => {
     setSelected(null);
+    const files = await library.files(book.editionId);
+    const covers = book.coverSha256 ? [removeFile('covers', book.coverSha256)] : [];
     await library.remove(book);
     // Only the copy on this device goes; the original file the user imported is untouched.
-    await Promise.all([
-      removeFile('books', book.sha256),
-      removeFile('maps', book.sha256),
-      removeFile('covers', book.sha256),
-    ]);
+    await Promise.all(
+      files.flatMap(({ sha256 }) => [removeFile('books', sha256), removeFile('maps', sha256)]).concat(covers),
+    );
     await refresh();
   };
 
@@ -92,9 +99,8 @@ export function LibraryScreen({ library }: { library: Library }) {
   const current = books.find((b) => b.lastReadAt !== null && b.status !== 'finished');
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: dropping files is a shortcut; the import button does the same.
     <main
-      className="library"
+      className="library with-nav"
       onDragOver={(event) => {
         event.preventDefault();
         setDragging(true);
@@ -195,7 +201,7 @@ export function LibraryScreen({ library }: { library: Library }) {
                   <ProgressBar value={book.percentage} label={book.title} />
                   <small>{status(book)}</small>
                 </button>
-                <IconButton icon="more" label={t.bookOptions(book.title)} onClick={() => setSelected(book)} />
+                <IconButton icon="more" label={t.bookOptions(book.title)} onClick={() => void options(book)} />
               </li>
             ))}
           </ul>
@@ -205,17 +211,37 @@ export function LibraryScreen({ library }: { library: Library }) {
       {dragging && <div className="drop">{t.dropHint}</div>}
 
       {selected && (
-        <Sheet title={selected.title} closeLabel={t.close} onClose={() => setSelected(null)}>
+        <Sheet title={selected.book.title} closeLabel={t.close} onClose={() => setSelected(null)}>
+          <Button
+            kind="outline"
+            icon="upload"
+            onClick={() => {
+              setVersions(selected.book);
+              setSelected(null);
+            }}
+          >
+            {t.replaceFile}
+          </Button>
           <p>{t.removeConfirm}</p>
+          <p>{t.marksKept(selected.marks)}</p>
           <div className="actions">
             <Button kind="ghost" onClick={() => setSelected(null)}>
               {t.cancel}
             </Button>
-            <Button kind="danger" icon="trash" onClick={() => void remove(selected)}>
+            <Button kind="danger" icon="trash" onClick={() => void remove(selected.book)}>
               {t.remove}
             </Button>
           </div>
         </Sheet>
+      )}
+
+      {versions && (
+        <VersionSheet
+          storage={storage}
+          book={versions}
+          onChanged={() => void refresh()}
+          onClose={() => setVersions(null)}
+        />
       )}
 
       {results && (

@@ -1,8 +1,9 @@
 /** ReaderEngine over foliate-js. */
-import { type ContentMap, sectionStarts } from '@mimir/core';
+import { type ContentMap, flatten, sectionStarts, snapToWords } from '@mimir/core';
+import { Overlayer } from '../vendor/foliate-js/overlayer.js';
 import { openBook } from './book.ts';
 import { disposeView } from './dispose.ts';
-import type { Appearance, ReaderEngine, ReaderEvents, TocItem } from './engine.ts';
+import type { Appearance, Mark, ReaderEngine, ReaderEvents, Tab, TocItem } from './engine.ts';
 import { type ChapterText, extractText } from './extract.ts';
 import type { FoliateBook, FoliateTocItem } from './foliate-shapes.ts';
 
@@ -14,12 +15,44 @@ interface FoliateView extends HTMLElement {
   next(): Promise<void>;
   prev(): Promise<void>;
   history: { back(): void; canGoBack: boolean; pushState(x: unknown): void };
+  getCFI(index: number, range: Range): string;
   renderer: HTMLElement & {
     setStyles?(css: string): void;
     goTo(target: { index: number; anchor?: unknown }): Promise<void>;
-    getContents(): { index: number; doc: Document }[];
+    getContents(): { index: number; doc: Document; overlayer?: Overlay }[];
   };
 }
+
+interface Overlay {
+  element: SVGElement;
+  add(key: string, range: Range, draw: (rects: DOMRectList, options: object) => SVGElement, options: object): void;
+  remove(key: string): void;
+}
+
+/** A selection settles for this long before the bar is offered: handles may still be moving. */
+const SELECTION_MS = 350;
+const TAB_GAP = 52;
+
+const rangeOf = (doc: Document, chapter: ChapterText, start: number, end: number): Range | null => {
+  const from = chapter.positionOf(start);
+  const to = chapter.positionOf(Math.max(start, end - 1));
+  if (!from || !to) return null;
+  const range = doc.createRange();
+  range.setStart(from.node, from.offset);
+  range.setEnd(to.node, Math.min(to.node.length, to.offset + 1));
+  return range;
+};
+
+/** Where the marked words are in the rendered chapter, or null when they are not there. */
+const locate = (chapter: string, mark: Mark): [number, number] | null => {
+  if (chapter.slice(mark.start, mark.end) === mark.exact) return [mark.start, mark.end];
+  const after = chapter.indexOf(mark.exact, mark.start);
+  const before = chapter.lastIndexOf(mark.exact, mark.start);
+  const candidates = [after, before].filter((at) => at >= 0);
+  if (!mark.exact || candidates.length === 0) return null;
+  const at = candidates.reduce((a, b) => (Math.abs(a - mark.start) <= Math.abs(b - mark.start) ? a : b));
+  return [at, at + mark.exact.length];
+};
 
 /** Scroll and reflow events that arrive right after a resize or a style change belong to it. */
 const REFLOW_MS = 600;
@@ -50,6 +83,11 @@ export function createFoliateEngine(container: HTMLElement, events: ReaderEvents
   let reflowUntil = 0;
   let closed = false;
   const chapters = new WeakMap<Document, ChapterText>();
+  let hrefs: string[] = [];
+  let marks: readonly Mark[] = [];
+  let drawn: { id: string; range: Range }[] = [];
+  let drawnKeys: string[] = [];
+  let selectionTimer: ReturnType<typeof setTimeout> | undefined;
 
   const chapterOf = (doc: Document): ChapterText => {
     let chapter = chapters.get(doc);
@@ -95,18 +133,162 @@ export function createFoliateEngine(container: HTMLElement, events: ReaderEvents
     });
   };
 
+  const frameOrigin = (doc: Document) => {
+    const frame = doc.defaultView?.frameElement?.getBoundingClientRect();
+    const area = container.getBoundingClientRect();
+    return { x: (frame?.left ?? 0) - area.left, y: (frame?.top ?? 0) - area.top, area };
+  };
+
+  /** Draws the marks of the chapter on screen and reports where the margin tabs go. */
+  const draw = () => {
+    const current = view?.renderer.getContents()[0];
+    if (!current?.overlayer) return;
+    const { overlayer, doc, index } = current;
+    const chapter = chapterOf(doc);
+    for (const key of drawnKeys) overlayer.remove(key);
+    drawnKeys = [];
+    drawn = [];
+    overlayer.element.style.mixBlendMode = appearance.blend;
+
+    const here = marks
+      .filter((mark) => mark.section === index)
+      .flatMap((mark) => {
+        const at = locate(chapter.text, mark);
+        const range = at && rangeOf(doc, chapter, at[0], at[1]);
+        return at && range ? [{ mark, start: at[0], end: at[1], range }] : [];
+      });
+    drawn = here.map(({ mark, range }) => ({ id: mark.id, range }));
+
+    const add = (key: string, range: Range, paint: (rects: DOMRectList, options: object) => SVGElement, o: object) => {
+      overlayer.add(key, range, paint, o);
+      drawnKeys.push(key);
+    };
+    // Overlapping highlights are cut apart, so their backgrounds do not add up.
+    const highlights = here.filter((h) => h.mark.kind === 'highlight');
+    const colors = new Map(highlights.map((h) => [h.mark.id, h.mark.color]));
+    flatten(highlights.map((h) => ({ id: h.mark.id, start: h.start, end: h.end }))).forEach((slice, n) => {
+      const range = rangeOf(doc, chapter, slice.start, slice.end);
+      if (!range) return;
+      add(`h${n}`, range, Overlayer.highlight, { color: colors.get(slice.id) });
+      if (slice.count > 1) add(`o${n}`, range, Overlayer.outline, { color: appearance.foreground, width: 1 });
+    });
+    for (const [n, { mark, range }] of here.entries()) {
+      if (mark.kind === 'underline') add(`u${n}`, range, Overlayer.underline, { color: mark.color, width: 1.5 });
+      if (mark.kind === 'focus') add(`f${n}`, range, Overlayer.outline, { color: mark.color, width: 2 });
+    }
+
+    const origin = frameOrigin(doc);
+    const tabs: Tab[] = [];
+    const tabbed = here
+      .filter((h) => h.mark.tab)
+      .flatMap(({ mark, range }) => {
+        const first = range.getClientRects()[0];
+        if (!first) return [];
+        const x = first.left + origin.x;
+        const y = first.top + origin.y;
+        const visible = x >= -1 && x < origin.area.width && y >= -1 && y < origin.area.height;
+        return visible ? [{ id: mark.id, y }] : [];
+      })
+      .sort((a, b) => a.y - b.y);
+    for (const { id, y } of tabbed) {
+      const last = tabs.at(-1);
+      if (last && y - last.y < TAB_GAP) last.ids.push(id);
+      else tabs.push({ y, ids: [id] });
+    }
+    events.onTabs(tabs);
+  };
+
+  const hits = (event: MouseEvent): string[] =>
+    drawn
+      .filter(({ range }) =>
+        Array.from(range.getClientRects()).some(
+          (r) =>
+            event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom,
+        ),
+      )
+      .map(({ id }) => id);
+
+  const cfiOf = (index: number, range: Range | null): string | null =>
+    range && view ? view.getCFI(index, range) : null;
+
+  const watchSelection = (doc: Document, index: number) => {
+    let pointerDown = false;
+    let last: [number, number] | null = null;
+    const report = () => {
+      const selection = doc.getSelection();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) {
+        last = null;
+        events.onSelection(null);
+        return;
+      }
+      const range = selection.getRangeAt(0);
+      const chapter = chapterOf(doc);
+      const raw: [number, number] = [
+        chapter.offsetOf(range.startContainer, range.startOffset),
+        chapter.offsetOf(range.endContainer, range.endOffset),
+      ];
+      // Moving one handle of an existing selection is a correction: it is kept letter by letter.
+      const adjusting = last !== null && (raw[0] === last[0]) !== (raw[1] === last[1]);
+      const [start, end] = adjusting ? raw : snapToWords(chapter.text, raw[0], raw[1]);
+      last = raw;
+      if (end <= start) return events.onSelection(null);
+      const origin = frameOrigin(doc);
+      const rects = Array.from(range.getClientRects()).filter((r) => {
+        const x = r.left + origin.x;
+        return x >= -1 && x < origin.area.width;
+      });
+      const box = rects.length ? rects : [range.getBoundingClientRect()];
+      events.onSelection({
+        section: index,
+        href: hrefs[index] ?? '',
+        chapter: chapter.text,
+        start,
+        end,
+        cfi: cfiOf(index, rangeOf(doc, chapter, start, end)),
+        box: {
+          top: Math.min(...box.map((r) => r.top)) + origin.y,
+          bottom: Math.max(...box.map((r) => r.bottom)) + origin.y,
+          left: Math.min(...box.map((r) => r.left)) + origin.x,
+          right: Math.max(...box.map((r) => r.right)) + origin.x,
+        },
+      });
+    };
+    const settle = () => {
+      clearTimeout(selectionTimer);
+      if (!pointerDown) selectionTimer = setTimeout(report, SELECTION_MS);
+    };
+    doc.addEventListener('selectionchange', settle);
+    doc.addEventListener('pointerdown', () => {
+      pointerDown = true;
+      clearTimeout(selectionTimer);
+    });
+    for (const type of ['pointerup', 'pointercancel']) {
+      doc.addEventListener(type, () => {
+        pointerDown = false;
+        if (!doc.getSelection()?.isCollapsed || last) settle();
+      });
+    }
+  };
+
   const onLoad = ({ doc, index }: { doc: Document; index: number }) => {
     chapterOf(doc);
     watch(doc, index);
+    watchSelection(doc, index);
+    // A tap that only dismisses a selection must not turn the page.
+    let hadSelection = false;
+    doc.addEventListener('pointerdown', () => {
+      hadSelection = Boolean(doc.getSelection()?.toString());
+    });
     doc.addEventListener('click', (event) => {
       const target = event.target as Element | null;
-      if (event.defaultPrevented || target?.closest('a') || doc.getSelection()?.toString()) return;
-      const frame = doc.defaultView?.frameElement?.getBoundingClientRect();
-      const area = container.getBoundingClientRect();
+      if (event.defaultPrevented || target?.closest('a') || doc.getSelection()?.toString() || hadSelection) return;
+      const marked = hits(event);
+      if (marked.length) return events.onMarkTap(marked);
       // In paginated mode the frame is as wide as the whole chapter and scrolls sideways.
-      events.onTap((event.clientX + (frame?.left ?? 0) - area.left) / Math.max(1, area.width));
+      const { x, area } = frameOrigin(doc);
+      events.onTap((event.clientX + x) / Math.max(1, area.width));
     });
-    doc.addEventListener('keydown', (event) => events.onKey(event.key));
+    doc.addEventListener('keydown', (event) => events.onKey(event.key, event.ctrlKey || event.metaKey));
   };
 
   const observer = new ResizeObserver(markReflow);
@@ -123,6 +305,7 @@ export function createFoliateEngine(container: HTMLElement, events: ReaderEvents
       book = await openBook(file);
       if (closed) return;
       starts = sectionStarts(map);
+      hrefs = map.sections.map((s) => s.href);
       toc = toToc(book.toc);
       const element = document.createElement('foliate-view') as FoliateView;
       element.style.cssText = 'display:block;width:100%;height:100%';
@@ -147,7 +330,16 @@ export function createFoliateEngine(container: HTMLElement, events: ReaderEvents
         const end = base + chapter.offsetOf(detail.range.endContainer, detail.range.endOffset);
         // Between chapters the paginator reports the blank sentinel page: an empty range that is not a position.
         if (end <= start && chapter.text.length > 0) return;
-        events.onLocation({ cfi: detail.cfi, range: [start, end], section, reflowed: Date.now() < reflowUntil });
+        events.onLocation({
+          cfi: detail.cfi,
+          range: [start, end],
+          section,
+          sectionStart: base,
+          href: hrefs[section] ?? '',
+          chapter: chapter.text,
+          reflowed: Date.now() < reflowUntil,
+        });
+        draw();
       });
       applyAppearance();
       observer.observe(container);
@@ -183,9 +375,27 @@ export function createFoliateEngine(container: HTMLElement, events: ReaderEvents
       appearance = next;
       markReflow();
       applyAppearance();
+      draw();
+    },
+    setMarks(next) {
+      marks = next;
+      draw();
+    },
+    select(start, end) {
+      const current = view?.renderer.getContents()[0];
+      if (!current) return;
+      const range = rangeOf(current.doc, chapterOf(current.doc), start, end);
+      if (!range) return;
+      const selection = current.doc.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    },
+    clearSelection() {
+      view?.renderer.getContents()[0]?.doc.getSelection()?.removeAllRanges();
     },
     close() {
       closed = true;
+      clearTimeout(selectionTimer);
       observer.disconnect();
       disposeView(view);
       book?.destroy?.();

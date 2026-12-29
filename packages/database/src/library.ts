@@ -23,6 +23,7 @@ export interface Book {
   title: string;
   authors: string;
   hasCover: boolean;
+  coverSha256: string | null;
   status: 'want' | 'reading' | 'finished' | 'abandoned';
   percentage: number;
   lastReadAt: number | null;
@@ -68,6 +69,7 @@ const toBook = (row: Row): Book => ({
   title: String(row.title),
   authors: String(row.authors ?? ''),
   hasCover: row.cover_sha256 !== null,
+  coverSha256: row.cover_sha256 === null ? null : String(row.cover_sha256),
   status: row.status as Book['status'],
   percentage: Number(row.percentage ?? 0),
   lastReadAt: row.last_read_at === null ? null : Number(row.last_read_at),

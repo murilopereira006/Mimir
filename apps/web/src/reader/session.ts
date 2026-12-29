@@ -9,7 +9,6 @@ import {
   ReadingTracker,
   readingPercentage,
   textLength,
-  uuidv7,
 } from '@mimir/core';
 import type { Library, Progress } from '@mimir/database';
 import type { Location } from '@mimir/reader';
@@ -118,13 +117,4 @@ export class ReadingSessionController {
     this.startedAt = this.lastActivity = this.now();
     this.fromOffset = this.progress.offset;
   }
-}
-
-export async function deviceId(library: Library): Promise<string> {
-  let id = await library.preference('device-id');
-  if (!id) {
-    id = uuidv7();
-    await library.setPreference('device-id', id);
-  }
-  return id;
 }

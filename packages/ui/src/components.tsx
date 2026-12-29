@@ -157,3 +157,53 @@ export function EmptyState({
     </div>
   );
 }
+
+/** A labelled text field, single line or several. */
+export function TextField({
+  label,
+  value,
+  onChange,
+  multiline = false,
+  maxLength,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  multiline?: boolean;
+  maxLength?: number;
+}) {
+  const id = useId();
+  const props = { id, value, maxLength, onChange: (e: { target: { value: string } }) => onChange(e.target.value) };
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {multiline ? <textarea rows={4} {...props} /> : <input type="text" {...props} />}
+    </div>
+  );
+}
+
+export function Select({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
