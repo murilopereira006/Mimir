@@ -13,7 +13,7 @@ export interface Appearance {
   fontFaces: string;
   fontSize: number;
   lineHeight: number;
-  /** Space around the text, in CSS pixels. */
+  /** Side margins, as a percentage of the page width. */
   margin: number;
 }
 

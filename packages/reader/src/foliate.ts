@@ -40,11 +40,7 @@ ${a.fontFamily ? `body, p, li, blockquote, td, h1, h2, h3, h4, h5, h6 { font-fam
 pre { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 img, svg, video { max-width: 100%; }`;
 
-export function createFoliateEngine(
-  container: HTMLElement,
-  events: ReaderEvents,
-  initial: Appearance,
-): ReaderEngine {
+export function createFoliateEngine(container: HTMLElement, events: ReaderEvents, initial: Appearance): ReaderEngine {
   let view: FoliateView | null = null;
   let book: FoliateBook | null = null;
   let appearance = initial;
@@ -73,8 +69,8 @@ export function createFoliateEngine(
     if (!renderer) return;
     const attributes: Record<string, string> = {
       flow: appearance.flow,
-      margin: `${appearance.margin}px`,
-      gap: '6%',
+      margin: '40px',
+      gap: `${appearance.margin}%`,
       'max-inline-size': '680px',
       'max-column-count': '2',
     };
@@ -124,7 +120,6 @@ export function createFoliateEngine(
     },
 
     async open(file: Blob, map: ContentMap, lastCfi: string | null) {
-      await import('../vendor/foliate-js/view.js');
       book = await openBook(file);
       if (closed) return;
       starts = sectionStarts(map);
@@ -150,6 +145,8 @@ export function createFoliateEngine(
         const base = starts[section] ?? 0;
         const start = base + chapter.offsetOf(detail.range.startContainer, detail.range.startOffset);
         const end = base + chapter.offsetOf(detail.range.endContainer, detail.range.endOffset);
+        // Between chapters the paginator reports the blank sentinel page: an empty range that is not a position.
+        if (end <= start && chapter.text.length > 0) return;
         events.onLocation({ cfi: detail.cfi, range: [start, end], section, reflowed: Date.now() < reflowUntil });
       });
       applyAppearance();

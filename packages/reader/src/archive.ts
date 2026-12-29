@@ -78,7 +78,9 @@ async function inflate(entry: Entry, keep: boolean): Promise<string> {
 }
 
 export function hasDrm(encryptionXml: string): boolean {
-  const algorithms = [...encryptionXml.matchAll(/EncryptionMethod[^>]*Algorithm\s*=\s*(["'])(.*?)\1/g)].map((m) => m[2]);
+  const algorithms = [...encryptionXml.matchAll(/EncryptionMethod[^>]*Algorithm\s*=\s*(["'])(.*?)\1/g)].map(
+    (m) => m[2],
+  );
   const encrypted = (encryptionXml.match(/<(\w+:)?EncryptedData[\s>]/g) ?? []).length;
   return encrypted > 0 && (algorithms.length < encrypted || algorithms.some((a) => !FONT_OBFUSCATION.has(a ?? '')));
 }
@@ -93,7 +95,9 @@ export async function validateEpub(file: Blob, limits: Limits = DEFAULT_LIMITS):
     try {
       entries = await reader.getEntries();
     } catch (error) {
-      throw new ImportError('not-epub', String(error));
+      // zip.js itself refuses names that would escape the archive.
+      const unsafe = String(error).includes('Unsafe filename');
+      throw new ImportError(unsafe ? 'unsafe' : 'not-epub', String(error));
     }
     if (entries.length > limits.entries) throw new ImportError('too-large', 'too many entries');
     const names = new Set<string>();
