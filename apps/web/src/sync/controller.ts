@@ -24,7 +24,8 @@ export type ConnectError = 'address' | 'unreachable' | 'not-mimir' | 'version' |
 
 /** How often changes made elsewhere are asked for while the app is on screen. */
 const INTERVAL_MS = 6000;
-const MAX_WAIT_MS = 15 * 60_000;
+/** The timer only runs with the app on screen, so a returned server is noticed within a minute. */
+const MAX_WAIT_MS = 60_000;
 const PREFERENCE = 'server';
 
 export const connectError = (error: unknown): ConnectError => {
@@ -88,7 +89,8 @@ export class SyncController {
     const saved: unknown = JSON.parse((await this.library.preference(PREFERENCE)) ?? 'null');
     if (!isConnection(saved)) return;
     this.api = new ApiClient(saved.url, this.tokens);
-    this.set({ connection: saved, phase: 'idle' });
+    // Not "idle": nothing has been confirmed with the server yet.
+    this.set({ connection: saved, phase: 'syncing' });
     void this.now();
   }
 
@@ -178,7 +180,7 @@ export class SyncController {
     await this.library.setPreference(PREFERENCE, JSON.stringify(connection));
     this.api = api;
     this.failures = 0;
-    this.set({ connection, phase: 'idle' });
+    this.set({ connection, phase: 'syncing' });
     void this.now();
   }
 

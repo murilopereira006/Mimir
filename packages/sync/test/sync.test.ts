@@ -35,6 +35,28 @@ const one = async (d: Device, id: string) => {
 };
 
 describe('synchronization between two devices', () => {
+  it('gets a mark back whole when the refused deletion was answered into a lost connection', async () => {
+    const { phone, tablet, mark } = await pair();
+    const id = await mark(phone);
+    await converge(phone, tablet);
+    await tablet.notebook.setComment(id, 'escrito sem o outro ver');
+    await tablet.sync();
+    await phone.notebook.remove(id);
+    await phone.notebook.purge([id]);
+    // The server applies the batch; the answer never arrives.
+    const lost = {
+      pull: phone.transport.pull,
+      push: async (operations: Parameters<typeof phone.transport.push>[0]) => {
+        await phone.transport.push(operations);
+        throw new Error('connection lost');
+      },
+    };
+    await expect(phone.client.push(lost)).rejects.toThrow('connection lost');
+    await converge(phone, tablet);
+    expect((await one(phone, id)).anchor.exact).toBe(quote().exact);
+    expect(await state(phone)).toBe(await state(tablet));
+  });
+
   it('carries a mark made offline, with its post-it, tags and person', async () => {
     const { phone, tablet, mark } = await pair();
     const id = await mark(phone, 'postit');

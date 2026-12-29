@@ -90,6 +90,11 @@ export class SyncService {
           // Sent again: hand the current state back so the device ends up with it.
           const item = await tx.get(op.entity, op.key);
           if (item) await tx.put(item);
+          // A refused deletion that is asked again: the sender dropped the parts, and may have read
+          // past them while the answer was still missing.
+          if (item && !item.gone && op.row === null && op.entity === 'annotations') {
+            for (const child of await tx.childrenOf(String(keyValues(op.key)[0]))) await tx.put(child);
+          }
           return 'duplicate';
         }
         await tx.observe(Math.max(...times));

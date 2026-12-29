@@ -144,6 +144,8 @@ async function run(skews: [number, number], steps: Step[]) {
   // 4. A removed mark does not come back by itself.
   const alive = (await phone.notebook.list()).map((m) => m.id);
   expect(alive.filter((id) => trashed.has(id) && !restored.has(id))).toEqual([]);
+  // SQLite memory is outside the JavaScript heap: thousands of open databases exhaust the machine.
+  for (const d of devices) d.db.close();
 }
 
 // 5. Device clocks wrong by up to a year are part of every history.
