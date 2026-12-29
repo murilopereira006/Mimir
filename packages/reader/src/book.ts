@@ -3,7 +3,10 @@ import { type ContentMap, type ContentSection, splitSentences, TEXT_INDEX_VERSIO
 import { makeBook } from '../vendor/foliate-js/view.js';
 import { extractText } from './extract.ts';
 import type { Contributor, FoliateBook, FoliateSection } from './foliate-shapes.ts';
+import { installGroupBy } from './group-by.ts';
 import { createSanitizer } from './sanitize.ts';
+
+installGroupBy();
 
 /** Opens the book with every resource sanitized before a document is made from it. */
 export async function openBook(file: Blob): Promise<FoliateBook> {
