@@ -4,8 +4,8 @@
 
 Mimir is an offline-first EPUB reader in development for Android and the web. It brings two habits from paper books to the screen — pencil marks for passages worth remembering and sticky notes for things you want to do later.
 
-> **Project status — Phase 2 · Marks, sticky notes and notebook**
-> You can import DRM-free EPUBs, read them offline, mark passages, add sticky notes, keep a notebook and export it as JSON or Markdown, on the web (PWA) and on Android (debug build). Sync and narration are not built yet, and there is no release.
+> **Project status — Phase 3 · Server and sync**
+> You can import DRM-free EPUBs, read them offline, mark passages, add sticky notes, keep a notebook and export it, on the web (PWA) and on Android (debug build). An optional self-hosted server keeps your devices in step ([how to run it](infrastructure/docker/README.md)). Narration is not built yet, and there is no release.
 
 ## From a passage to a conversation
 
@@ -68,14 +68,16 @@ The Android build also needs JDK 21 and the Android SDK (`ANDROID_HOME`), with p
 npm run apk        # apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`apps/mobile/android` is generated and not committed. The Android app declares no internet permission.
+`apps/mobile/android` is generated and not committed. The Android app uses the network only to reach the server you connect it to.
 
 | Path                 | Contents                                                        |
 | -------------------- | --------------------------------------------------------------- |
 | `apps/web`           | React app and PWA                                               |
+| `apps/server`        | Bun API: accounts, devices, sync, book files and metrics        |
 | `apps/mobile`        | Capacitor shell and the SQLite plugin                           |
 | `packages/core`      | Text model, progress and reading rules, with no framework       |
 | `packages/database`  | Schema, migrations and library queries                          |
+| `packages/sync`      | Sync protocol, server rules and device client                   |
 | `packages/reader`    | EPUB validation, sanitizing and the vendored foliate-js adapter |
 | `packages/ui`        | Design tokens and base components                               |
 

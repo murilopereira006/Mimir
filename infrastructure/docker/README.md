@@ -46,13 +46,13 @@ Caddy can reach the API port (the default binds it to `127.0.0.1`).
 
 ## Settings
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `MIMIR_BIND`, `MIMIR_PORT` | `127.0.0.1`, `3000` | where the API listens on the host |
-| `MIMIR_LIBRARY` | a volume | host folder with the shared EPUBs, mounted read-only |
-| `MIMIR_BLOBS` | a volume | where uploaded book files are stored (writable by uid 1000) |
-| `MIMIR_BACKUPS` | a volume | where backups go; point it at another disk |
-| `MIMIR_HOST`, `MIMIR_HTTPS_PORT` | `mimir.localhost`, `443` | the HTTPS profile |
+| Variable                         | Default                  | Meaning                                                     |
+| -------------------------------- | ------------------------ | ----------------------------------------------------------- |
+| `MIMIR_BIND`, `MIMIR_PORT`       | `127.0.0.1`, `3000`      | where the API listens on the host                           |
+| `MIMIR_LIBRARY`                  | a volume                 | host folder with the shared EPUBs, mounted read-only        |
+| `MIMIR_BLOBS`                    | a volume                 | where uploaded book files are stored (writable by uid 1000) |
+| `MIMIR_BACKUPS`                  | a volume                 | where backups go; point it at another disk                  |
+| `MIMIR_HOST`, `MIMIR_HTTPS_PORT` | `mimir.localhost`, `443` | the HTTPS profile                                           |
 
 ## Backup and restore
 
