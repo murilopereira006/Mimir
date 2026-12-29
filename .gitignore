@@ -162,3 +162,6 @@ test-results/
 playwright-report/
 apps/mobile/android/
 *.epub
+
+# Server secrets
+infrastructure/docker/secrets/

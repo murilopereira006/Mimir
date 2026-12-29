@@ -14,6 +14,8 @@ export interface Config {
   webDir: string;
   /** Origins other than the server's own that may call it: the Android app. */
   origins: string[];
+  /** True behind the reverse proxy, which reports the address of the caller. */
+  trustProxy: boolean;
 }
 
 export interface Metrics {
@@ -192,7 +194,10 @@ export function createApp(pool: pg.Pool, config: Config, metrics: Metrics = newM
     .post(
       '/v1/auth/login',
       async ({ body, request, server }) => {
-        const keys = [`user:${body.username.toLocaleLowerCase()}`, `ip:${server?.requestIP(request)?.address ?? ''}`];
+        // The proxy appends the real address last; anything before it was sent by the caller.
+        const forwarded = config.trustProxy ? request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() : null;
+        const address = forwarded || server?.requestIP(request)?.address || '';
+        const keys = [`user:${body.username.toLocaleLowerCase()}`, `ip:${address}`];
         if (throttle.blockedFor(keys) > 0) throw new HttpError(429, 'too-many-attempts');
         const tokens = await login(pool, body.username, body.password, body.deviceName, body.deviceId);
         if (!tokens) {

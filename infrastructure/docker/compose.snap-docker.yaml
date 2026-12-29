@@ -1,0 +1,7 @@
+# Only for Docker installed as a snap, where AppArmor with no-new-privileges blocks every exec.
+#   docker compose -f compose.yaml -f compose.snap-docker.yaml up -d --build
+services:
+  api:
+    security_opt: !reset []
+  backup:
+    security_opt: !reset []
