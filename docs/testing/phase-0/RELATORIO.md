@@ -1,6 +1,18 @@
 # Fase 0: relatório
 
-27/12/2026, atualizado em 28/12. **A fase 0 não está concluída.** Os testes 5 e 6 passaram num celular Android. Os testes 1 e 2 ainda não rodaram em aparelho, nada rodou em tablet nem no Ryzen.
+27/12/2026, atualizado em 28/12. **A fase 0 não está concluída.** Os testes 5 e 6 passaram num celular Android; o teste 1 passou nele para dois livros, mas está incompleto. O teste 2 não foi executado, e nada rodou em tablet nem no Ryzen.
+
+> **Pausada em 28/12/2026 por decisão do Murilo: UI e UX primeiro.** Nenhum teste deve ser iniciado até ele retomar a fase.
+
+| Teste | Onde parou | Para retomar |
+|---|---|---|
+| 1 | 44 de 44 marcas no celular (2 livros) | Baixar o terceiro EPUB (falta autorização); exportar no celular e importar no tablet |
+| 2 | Roteiro e registro passivo prontos ([README](README.md)); áudio nunca tocado | Carregar o celular, desligar o modo avião, fone Bluetooth; 60 min em cada aparelho |
+| 3 | Capítulo gerado na nuvem | Suas notas; medir no Ryzen |
+| 4 | Kit de palavras pronto | Marcar as palavras; calcular |
+| 5 | Aprovado no celular | Tablet |
+| 6 | Aprovado no celular | Tablet |
+| 7 | Aprovado | Nada |
 
 ## 1. Situação dos sete testes
 
