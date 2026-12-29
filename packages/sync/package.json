@@ -1,0 +1,14 @@
+{
+  "name": "@mimir/sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@mimir/core": "0.1.0",
+    "@mimir/database": "0.1.0"
+  }
+}
