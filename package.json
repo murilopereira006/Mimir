@@ -1,0 +1,31 @@
+{
+  "name": "mimir",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "npm run dev -w @mimir/web",
+    "build": "npm run build -w @mimir/web",
+    "preview": "npm run preview -w @mimir/web",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "e2e": "npm run build && playwright test",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "apk": "npm run build && npm run apk -w @mimir/mobile"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.0.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@zip.js/zip.js": "2.31.0",
+    "jsdom": "31.3.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
