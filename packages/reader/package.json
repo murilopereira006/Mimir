@@ -1,0 +1,9 @@
+{
+  "name": "@mimir/reader",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@mimir/core": "0.1.0", "@zip.js/zip.js": "2.31.0", "dompurify": "3.5.2" }
+}
