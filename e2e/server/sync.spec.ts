@@ -46,12 +46,15 @@ async function device(browser: Browser, user: string, name: string) {
   return { context, page };
 }
 
-const addBook = async (page: Page) =>
-  page
+const card = (page: Page) => page.locator('.grid').getByRole('button', { name: 'Cercas' }).first();
+
+const addBook = async (page: Page) => {
+  await page
     .getByTestId('import-input')
     .setInputFiles({ name: 'cercas.epub', mimeType: 'application/epub+zip', buffer: await book() });
-
-const card = (page: Page) => page.locator('.grid').getByRole('button', { name: 'Cercas' }).first();
+  // Importing goes on after the files are chosen; leaving the page before it ends would cancel it.
+  await expect(card(page)).toBeVisible();
+};
 
 const openBook = async (page: Page) => {
   await card(page).click();
