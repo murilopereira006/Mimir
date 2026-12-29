@@ -510,7 +510,8 @@ export function ReaderScreen(props: { storage: Storage; fileId: string; focus: s
         <SelectionBar
           top={(() => {
             const offset = container.current?.offsetTop ?? 0;
-            const below = offset + selection.box.bottom + 16;
+            // Clear of the Android selection handles.
+            const below = offset + selection.box.bottom + 32;
             if (below + BAR_HEIGHT < innerHeight) return below;
             const above = offset + selection.box.top - BAR_HEIGHT;
             return offset + selection.box.bottom < innerHeight - BAR_HEIGHT - 32 ? null : Math.max(8, above);

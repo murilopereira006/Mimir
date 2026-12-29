@@ -149,6 +149,8 @@ export function createFoliateEngine(container: HTMLElement, events: ReaderEvents
     drawnKeys = [];
     drawn = [];
     overlayer.element.style.mixBlendMode = appearance.blend;
+    // The blend mode keeps the words readable, so the category color can be shown in full.
+    overlayer.element.style.setProperty('--overlayer-highlight-opacity', '1');
 
     const here = marks
       .filter((mark) => mark.section === index)

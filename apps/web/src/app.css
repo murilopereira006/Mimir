@@ -266,6 +266,7 @@ mark {
   place-content: center;
   justify-items: center;
   width: 30px;
+  height: 44px;
   border-radius: 8px 0 0 8px;
 }
 .left-handed .margin-tab {
