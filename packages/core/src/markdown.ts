@@ -14,9 +14,9 @@ export interface NoteExport {
   tags: readonly string[];
 }
 
-const escape = (text: string): string => text.replace(/[\\`*_[\]<>#|]/g, '\\$&');
-const line = (text: string): string => escape(text.replace(/\s+/g, ' ').trim());
-const block = (text: string): string => escape(text).split('\n').join('\n> ');
+const escapeMd = (text: string): string => text.replace(/[\\`*_[\]<>#|]/g, '\\$&');
+const line = (text: string): string => escapeMd(text.replace(/\s+/g, ' ').trim());
+const block = (text: string): string => escapeMd(text).split('\n').join('\n> ');
 
 export function toMarkdown(notes: readonly NoteExport[]): string {
   const books = new Map<string, NoteExport[]>();
@@ -32,7 +32,7 @@ export function toMarkdown(notes: readonly NoteExport[]): string {
     for (const note of group) {
       const heading = [note.category ?? note.kind, note.title].filter(Boolean).join(': ');
       out.push(`## ${line(heading)}`, '', `> ${block(note.quote)}`, '');
-      if (note.comment) out.push(escape(note.comment), '');
+      if (note.comment) out.push(escapeMd(note.comment), '');
       const meta = [
         new Date(note.createdAt).toISOString().slice(0, 10),
         note.state,

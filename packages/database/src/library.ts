@@ -1,6 +1,6 @@
 /** Repository of books and reading state. The screen reads from here; SQLite is the source of truth. */
 import { parseRanges, type Range, uuidv7 } from '@mimir/core';
-import type { LocalDatabase, Row } from './database.ts';
+import type { LocalDatabase, Row, Statement } from './database.ts';
 
 export interface NewBook {
   sha256: string;
@@ -28,6 +28,17 @@ export interface Book {
   lastReadAt: number | null;
   importedAt: number;
 }
+
+export interface BookFile {
+  fileId: string;
+  sha256: string;
+  originalName: string;
+  importedAt: number;
+  textIndexVersion: number;
+  current: boolean;
+}
+
+export type NewFile = Pick<NewBook, 'sha256' | 'sizeBytes' | 'originalName' | 'textIndexVersion' | 'textLength'>;
 
 export interface Progress {
   cycleId: string;
@@ -68,7 +79,7 @@ const BOOKS = `SELECT f.id AS file_id, w.id AS work_id, e.id AS edition_id, f.sh
     (SELECT group_concat(a.name, ', ') FROM work_authors wa JOIN authors a ON a.id = wa.author_id
       WHERE wa.work_id = w.id) AS authors
   FROM book_files f
-  JOIN editions e ON e.id = f.edition_id
+  JOIN editions e ON e.id = f.edition_id AND e.current_file_id = f.id
   JOIN works w ON w.id = e.work_id
   LEFT JOIN reading_cycles c ON c.edition_id = e.id AND c.number =
     (SELECT max(number) FROM reading_cycles WHERE edition_id = e.id)
@@ -152,8 +163,78 @@ export class Library {
         sql: 'INSERT INTO reading_progress (cycle_id, file_id, created_at, updated_at) VALUES (?,?,?,?)',
         args: [cycle, file, at, at],
       },
+      { sql: 'UPDATE editions SET current_file_id = ? WHERE id = ?', args: [file, edition] },
     ]);
     return { fileId: file, outcome: 'added' };
+  }
+
+  /** Every version of the file of an edition, newest first. */
+  async files(editionId: string): Promise<BookFile[]> {
+    const rows = await this.db.query(
+      `SELECT f.*, e.current_file_id FROM book_files f JOIN editions e ON e.id = f.edition_id
+       WHERE f.edition_id = ? AND f.deleted_at IS NULL ORDER BY f.imported_at DESC, f.id DESC`,
+      [editionId],
+    );
+    return rows.map((row) => ({
+      fileId: String(row.id),
+      sha256: String(row.sha256),
+      originalName: String(row.original_name),
+      importedAt: Number(row.imported_at),
+      textIndexVersion: Number(row.text_index_version),
+      current: row.id === row.current_file_id,
+    }));
+  }
+
+  /** Records another version of the file of an edition; `switchFile` makes it the one that is read. */
+  async addFile(editionId: string, file: NewFile): Promise<string> {
+    const [existing] = await this.db.query('SELECT id, edition_id FROM book_files WHERE sha256 = ?', [file.sha256]);
+    if (existing) {
+      if (existing.edition_id !== editionId) throw new Error('This file belongs to another book.');
+      return String(existing.id);
+    }
+    const at = this.now();
+    const id = uuidv7(at);
+    await this.db.transaction([
+      {
+        sql: `INSERT INTO book_files (id, edition_id, sha256, format, size_bytes, original_name, imported_at,
+              text_index_version, text_length, created_at, updated_at) VALUES (?,?,?,'epub',?,?,?,?,?,?,?)`,
+        args: [
+          id,
+          editionId,
+          file.sha256,
+          file.sizeBytes,
+          file.originalName,
+          at,
+          file.textIndexVersion,
+          file.textLength,
+          at,
+          at,
+        ],
+      },
+    ]);
+    return id;
+  }
+
+  /** Statements that change the version being read, with the reading position carried over to it. */
+  switchStatements(editionId: string, fileId: string, progress: Progress): Statement[] {
+    const at = this.now();
+    return [
+      { sql: 'UPDATE editions SET current_file_id = ?, updated_at = ? WHERE id = ?', args: [fileId, at, editionId] },
+      {
+        sql: `UPDATE reading_progress SET file_id = ?, current_cfi = ?, current_offset = ?, furthest_offset = ?,
+              read_ranges = ?, reading_percentage = ?, updated_at = ? WHERE cycle_id = ?`,
+        args: [
+          fileId,
+          progress.cfi,
+          progress.offset,
+          progress.furthestOffset,
+          JSON.stringify(progress.readRanges),
+          progress.percentage,
+          at,
+          progress.cycleId,
+        ],
+      },
+    ];
   }
 
   /** Soft delete: reading history stays, so importing the same file again restores it. */

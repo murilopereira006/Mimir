@@ -1,4 +1,4 @@
-/** Versioned local schema (DATABASE 4 and 8). Only the tables phase 1 uses; never edit a released step. */
+/** Versioned local schema (DATABASE 4 and 8). Only the tables in use; never edit a released step. */
 import type { LocalDatabase, Statement } from './database.ts';
 
 const SYNC = `user_id TEXT NOT NULL DEFAULT 'local', rev INTEGER NOT NULL DEFAULT 0,
@@ -31,6 +31,55 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     'CREATE INDEX reading_sessions_cycle ON reading_sessions (cycle_id, started_at)',
     // Device preferences are not synchronized (DATABASE 6).
     'CREATE TABLE preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  ],
+  // Phase 2: marks, post-its and their organisation. Everything is private unless the user says otherwise.
+  [
+    'ALTER TABLE editions ADD COLUMN current_file_id TEXT',
+    'UPDATE editions SET current_file_id = (SELECT id FROM book_files WHERE edition_id = editions.id LIMIT 1)',
+    `CREATE TABLE annotations (id TEXT PRIMARY KEY, edition_id TEXT NOT NULL REFERENCES editions(id),
+      kind TEXT NOT NULL CHECK (kind IN ('pencil','postit','bookmark')), comment TEXT NOT NULL DEFAULT '',
+      current_revision_id TEXT,
+      comment_visibility TEXT NOT NULL DEFAULT 'private' CHECK (comment_visibility IN ('private','public')),
+      excerpt_visibility TEXT NOT NULL DEFAULT 'private' CHECK (excerpt_visibility IN ('private','public')), ${SYNC})`,
+    'CREATE INDEX annotations_edition ON annotations (edition_id, kind)',
+    'CREATE INDEX annotations_updated ON annotations (updated_at)',
+    `CREATE TABLE annotation_anchors (id TEXT PRIMARY KEY, annotation_id TEXT NOT NULL REFERENCES annotations(id),
+      file_id TEXT NOT NULL REFERENCES book_files(id), cfi TEXT, section_index INTEGER NOT NULL,
+      section_href TEXT NOT NULL, start_offset INTEGER NOT NULL, end_offset INTEGER NOT NULL, exact TEXT NOT NULL,
+      prefix TEXT NOT NULL, suffix TEXT NOT NULL, text_index_version INTEGER NOT NULL,
+      status TEXT NOT NULL CHECK (status IN ('placed','confirm','unplaced')), method TEXT NOT NULL,
+      confidence REAL NOT NULL, candidates TEXT NOT NULL DEFAULT '[]', ${SYNC})`,
+    'CREATE UNIQUE INDEX annotation_anchors_file ON annotation_anchors (annotation_id, file_id)',
+    'CREATE INDEX annotation_anchors_position ON annotation_anchors (file_id, start_offset)',
+    `CREATE TABLE annotation_revisions (id TEXT PRIMARY KEY, annotation_id TEXT NOT NULL REFERENCES annotations(id),
+      body TEXT NOT NULL, parent_revision_id TEXT, device_id TEXT NOT NULL, is_conflict INTEGER NOT NULL DEFAULT 0,
+      resolved_at INTEGER, created_at INTEGER NOT NULL)`,
+    'CREATE INDEX annotation_revisions_of ON annotation_revisions (annotation_id)',
+    `CREATE TABLE postit_categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, color TEXT NOT NULL,
+      icon TEXT NOT NULL, position INTEGER NOT NULL, favorite INTEGER NOT NULL DEFAULT 0, ${SYNC})`,
+    `CREATE TABLE people (id TEXT PRIMARY KEY, name TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', ${SYNC})`,
+    `CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+      color TEXT NOT NULL DEFAULT '', archived_at INTEGER, ${SYNC})`,
+    `CREATE TABLE postits (annotation_id TEXT PRIMARY KEY REFERENCES annotations(id), title TEXT NOT NULL DEFAULT '',
+      category_id TEXT NOT NULL REFERENCES postit_categories(id), person_id TEXT REFERENCES people(id),
+      project_id TEXT REFERENCES projects(id),
+      state TEXT NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','resolved','archived')), resolved_at INTEGER,
+      ${SYNC})`,
+    'CREATE INDEX postits_state ON postits (state, category_id)',
+    'CREATE INDEX postits_person ON postits (person_id)',
+    'CREATE INDEX postits_project ON postits (project_id)',
+    `CREATE TABLE postit_events (id TEXT PRIMARY KEY, annotation_id TEXT NOT NULL REFERENCES annotations(id),
+      type TEXT NOT NULL, from_value TEXT, to_value TEXT, device_id TEXT NOT NULL, at INTEGER NOT NULL)`,
+    'CREATE INDEX postit_events_of ON postit_events (annotation_id)',
+    `CREATE TABLE tags (id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'topic'
+      CHECK (kind IN ('genre','topic')), ${SYNC})`,
+    'CREATE UNIQUE INDEX tags_name ON tags (user_id, kind, name COLLATE NOCASE)',
+    `CREATE TABLE annotation_tags (annotation_id TEXT NOT NULL REFERENCES annotations(id),
+      tag_id TEXT NOT NULL REFERENCES tags(id), PRIMARY KEY (annotation_id, tag_id))`,
+    // Fixed ids: the same suggestion on two devices is the same category.
+    `INSERT INTO postit_categories (id, name, color, icon, position, favorite, created_at, updated_at) VALUES
+      ('retomar','Retomar','yellow','rotate',0,1,0,0), ('conversar','Conversar','green','chat',1,1,0,0),
+      ('pesquisar','Pesquisar','blue','search',2,0,0,0), ('ideia','Ideia','pink','bulb',3,0,0,0)`,
   ],
 ];
 
