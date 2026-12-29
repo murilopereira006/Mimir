@@ -14,7 +14,7 @@ const subscribe = (onChange: () => void) => {
 export function parseRoute(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?');
   const [head, id] = path.split('/');
-  if (head === 'read' && id && /^[\w-]+$/.test(id)) {
+  if (head === 'read' && id && /^[\w:-]+$/.test(id)) {
     const params = new URLSearchParams(query);
     return { screen: 'read', fileId: id, mark: params.get('mark'), place: params.get('place') };
   }

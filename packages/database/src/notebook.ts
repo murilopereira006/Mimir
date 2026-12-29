@@ -33,6 +33,8 @@ export interface Annotation {
   editionId: string;
   kind: Kind;
   comment: string;
+  /** The version of the comment being shown. */
+  revisionId: string | null;
   createdAt: number;
   updatedAt: number;
   deletedAt: number | null;
@@ -46,6 +48,8 @@ export interface Annotation {
   anchor: Anchor;
   postit: PostIt | null;
   tags: string[];
+  /** Versions of the comment written elsewhere at the same time, waiting for a choice. */
+  conflicts: Revision[];
 }
 
 export interface Category {
@@ -157,6 +161,17 @@ export class Notebook {
        JOIN annotations a ON a.id = at.annotation_id WHERE ${condition} ORDER BY t.name COLLATE NOCASE`,
       args,
     );
+    const conflicts = await this.db.query(
+      `SELECT r.* FROM annotation_revisions r JOIN annotations a ON a.id = r.annotation_id
+       WHERE ${condition} AND r.is_conflict = 1 AND r.resolved_at IS NULL ORDER BY r.created_at, r.id`,
+      args,
+    );
+    const conflictsOf = new Map<string, Revision[]>();
+    for (const r of conflicts) {
+      const id = String(r.annotation_id);
+      const revision = { id: String(r.id), body: String(r.body), createdAt: Number(r.created_at) };
+      conflictsOf.set(id, [...(conflictsOf.get(id) ?? []), revision]);
+    }
     const anchorsOf = new Map<string, Row[]>();
     for (const row of anchors) {
       const id = String(row.annotation_id);
@@ -177,6 +192,7 @@ export class Notebook {
           editionId: String(row.edition_id),
           kind: row.kind as Kind,
           comment: String(row.comment),
+          revisionId: text(row.current_revision_id),
           createdAt: Number(row.created_at),
           updatedAt: Number(row.updated_at),
           deletedAt: row.deleted_at === null ? null : Number(row.deleted_at),
@@ -196,6 +212,7 @@ export class Notebook {
                 }
               : null,
           tags: tagsOf.get(String(row.id)) ?? [],
+          conflicts: conflictsOf.get(String(row.id)) ?? [],
         },
       ];
     });
@@ -331,8 +348,11 @@ export class Notebook {
     };
   }
 
-  /** Each saved comment is kept as a version. */
-  async setComment(id: string, body: string): Promise<void> {
+  /**
+   * Each saved comment is kept as a version. `seen` is the version the user was editing: if another
+   * one arrived meanwhile, the server keeps both and asks.
+   */
+  async setComment(id: string, body: string, seen?: string | null): Promise<void> {
     const [row] = await this.db.query('SELECT comment, current_revision_id FROM annotations WHERE id = ?', [id]);
     if (!row || row.comment === body) return;
     const at = this.now();
@@ -341,12 +361,24 @@ export class Notebook {
       {
         sql: `INSERT INTO annotation_revisions (id, annotation_id, body, parent_revision_id, device_id, created_at)
               VALUES (?,?,?,?,?,?)`,
-        args: [revision, id, body, row.current_revision_id ?? null, this.deviceId, at],
+        args: [revision, id, body, seen === undefined ? (row.current_revision_id ?? null) : seen, this.deviceId, at],
       },
       {
         sql: 'UPDATE annotations SET comment = ?, current_revision_id = ?, updated_at = ? WHERE id = ?',
         args: [body, revision, at, id],
       },
+    ]);
+  }
+
+  /** Keeps `body` as the comment. The other versions stay in the history. */
+  async resolveConflicts(id: string, body: string): Promise<void> {
+    await this.setComment(id, body);
+    await this.db.transaction([
+      {
+        sql: 'UPDATE annotation_revisions SET resolved_at = ? WHERE annotation_id = ? AND is_conflict = 1 AND resolved_at IS NULL',
+        args: [this.now(), id],
+      },
+      this.touch(id),
     ]);
   }
 
@@ -407,8 +439,8 @@ export class Notebook {
       { sql: 'DELETE FROM annotation_tags WHERE annotation_id = ?', args: [id] },
       ...clean.flatMap((name) => [
         {
-          sql: 'INSERT OR IGNORE INTO tags (id, name, created_at, updated_at) VALUES (?,?,?,?)',
-          args: [uuidv7(at), name, at, at],
+          sql: "INSERT OR IGNORE INTO tags (id, name, created_at, updated_at) VALUES ('t:' || lower(?),?,?,?)",
+          args: [name, name, at, at],
         },
         {
           sql: `INSERT OR IGNORE INTO annotation_tags (annotation_id, tag_id)

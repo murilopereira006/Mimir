@@ -181,7 +181,7 @@ test('exports to JSON and imports into an empty device with the same data', asyn
     mimeType: 'application/json',
     buffer: Buffer.from(exported),
   });
-  await expect(other.getByRole('status')).toContainText('Cópia importada');
+  await expect(other.getByRole('status').filter({ hasText: 'Cópia importada' })).toBeVisible();
   expect(JSON.parse(await save(other)).tables).toEqual(JSON.parse(exported).tables);
   await goTo(other, 'Caderno');
   await expect(other.locator('.note q')).toHaveText('não quis comer nada');

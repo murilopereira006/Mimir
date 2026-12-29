@@ -69,7 +69,37 @@ it('upgrades a phase 1 database without losing its books', async () => {
     },
   ]);
   await migrate(old);
-  expect((await new Library(old).list()).map((b) => b.fileId)).toEqual(['f']);
+  expect((await new Library(old).list()).map((b) => b.fileId)).toEqual(['f:s']);
+});
+
+it('rewrites every reference when phase 2 ids become shared ids', async () => {
+  const old = nodeDatabase();
+  await migrate(old, MIGRATIONS.slice(0, 2));
+  const stamps = 'created_at, updated_at';
+  await old.transaction(
+    [
+      `INSERT INTO works (id,title,sort_title,${stamps}) VALUES ('w','Livro','livro',1,1)`,
+      `INSERT INTO authors (id,name,sort_name,${stamps}) VALUES ('x','Ana','ana',1,1)`,
+      `INSERT INTO work_authors (work_id,author_id,position,${stamps}) VALUES ('w','x',0,1,1)`,
+      `INSERT INTO editions (id,work_id,current_file_id,${stamps}) VALUES ('e','w','f',1,1)`,
+      `INSERT INTO book_files (id,edition_id,sha256,format,size_bytes,original_name,imported_at,
+        text_index_version,text_length,${stamps}) VALUES ('f','e','s','epub',1,'a',1,1,100,1,1)`,
+      `INSERT INTO reading_cycles (id,edition_id,number,started_at,${stamps}) VALUES ('c','e',1,1,1,1)`,
+      `INSERT INTO reading_progress (cycle_id,file_id,current_offset,${stamps}) VALUES ('c','f',7,1,1)`,
+      `INSERT INTO annotations (id,edition_id,kind,${stamps}) VALUES ('n','e','pencil',1,1)`,
+      `INSERT INTO annotation_anchors (id,annotation_id,file_id,section_index,section_href,start_offset,end_offset,
+        exact,prefix,suffix,text_index_version,status,method,confidence,${stamps})
+        VALUES ('k','n','f',0,'h',0,1,'a','','',1,'placed','manual',1,1,1)`,
+      `INSERT INTO tags (id,name,${stamps}) VALUES ('g','Tema',1,1)`,
+      `INSERT INTO annotation_tags (annotation_id,tag_id) VALUES ('n','g')`,
+    ].map((sql) => ({ sql })),
+  );
+  await migrate(old);
+  const upgraded = new Library(old);
+  expect(await upgraded.list()).toMatchObject([{ workId: 'w:s', editionId: 'e:s', fileId: 'f:s', authors: 'Ana' }]);
+  expect(await upgraded.progress('f:s')).toMatchObject({ cycleId: 'c:s:1', offset: 7 });
+  expect(await new Notebook(old, 'device').list()).toMatchObject([{ id: 'n', fileId: 'f:s', tags: ['Tema'] }]);
+  expect(await old.query('PRAGMA foreign_key_check')).toEqual([]);
 });
 
 describe('marks', () => {

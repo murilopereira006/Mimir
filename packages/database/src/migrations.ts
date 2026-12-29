@@ -1,5 +1,6 @@
 /** Versioned local schema (DATABASE 4 and 8). Only the tables in use; never edit a released step. */
 import type { LocalDatabase, Statement } from './database.ts';
+import { syncMigration } from './sync-schema.ts';
 
 const SYNC = `user_id TEXT NOT NULL DEFAULT 'local', rev INTEGER NOT NULL DEFAULT 0,
   field_versions TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
@@ -81,6 +82,8 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
       ('retomar','Retomar','yellow','rotate',0,1,0,0), ('conversar','Conversar','green','chat',1,1,0,0),
       ('pesquisar','Pesquisar','blue','search',2,0,0,0), ('ideia','Ideia','pink','bulb',3,0,0,0)`,
   ],
+  // Phase 3: identifiers that two devices agree on, and the queue of changes to send.
+  syncMigration(),
 ];
 
 /** Applies the missing steps, each in its own transaction with its version number. */

@@ -2,8 +2,10 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { LocalDatabase, Row, SqlValue, Statement } from '../src/database.ts';
 
-export function nodeDatabase(): LocalDatabase {
+/** `now` stands in for the device clock that the sync triggers read. */
+export function nodeDatabase(now?: () => number): LocalDatabase {
   const db = new DatabaseSync(':memory:');
+  if (now) db.function('unixepoch', (_: unknown) => now() / 1000);
   db.exec('PRAGMA foreign_keys = ON');
   return {
     async query(sql: string, args: readonly SqlValue[] = []) {

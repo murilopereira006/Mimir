@@ -119,8 +119,14 @@ export class Library {
       await this.setDeleted(String(existing.edition_id), null);
       return { fileId, outcome: 'restored' };
     }
-    const [work, edition, file, cycle] = [uuidv7(at), uuidv7(at), uuidv7(at), uuidv7(at)];
-    const authors = book.authors.map((name, position) => ({ id: uuidv7(at), name, position }));
+    // Derived from the content: two devices that import the same file agree without talking.
+    const [work, edition, file, cycle] = [
+      `w:${book.sha256}`,
+      `e:${book.sha256}`,
+      `f:${book.sha256}`,
+      `c:${book.sha256}:1`,
+    ];
+    const authors = [...new Set(book.authors)].map((name, position) => ({ name, position }));
     await this.db.transaction([
       {
         sql: 'INSERT INTO works (id, title, sort_title, created_at, updated_at) VALUES (?,?,?,?,?)',
@@ -128,12 +134,14 @@ export class Library {
       },
       ...authors.flatMap((a) => [
         {
-          sql: 'INSERT INTO authors (id, name, sort_name, created_at, updated_at) VALUES (?,?,?,?,?)',
-          args: [a.id, a.name, a.name.toLocaleLowerCase(), at, at],
+          sql: `INSERT OR IGNORE INTO authors (id, name, sort_name, created_at, updated_at)
+                VALUES ('a:' || lower(?),?,?,?,?)`,
+          args: [a.name, a.name, a.name.toLocaleLowerCase(), at, at],
         },
         {
-          sql: 'INSERT INTO work_authors (work_id, author_id, position, created_at, updated_at) VALUES (?,?,?,?,?)',
-          args: [work, a.id, a.position, at, at],
+          sql: `INSERT OR IGNORE INTO work_authors (work_id, author_id, position, created_at, updated_at)
+                VALUES (?,'a:' || lower(?),?,?,?)`,
+          args: [work, a.name, a.position, at, at],
         },
       ]),
       {
@@ -195,7 +203,7 @@ export class Library {
       return String(existing.id);
     }
     const at = this.now();
-    const id = uuidv7(at);
+    const id = `f:${file.sha256}`;
     await this.db.transaction([
       {
         sql: `INSERT INTO book_files (id, edition_id, sha256, format, size_bytes, original_name, imported_at,
