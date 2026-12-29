@@ -1,0 +1,6 @@
+{
+  "appId": "dev.mimir.app",
+  "appName": "Mimir",
+  "webDir": "../web/dist",
+  "backgroundColor": "#080808"
+}
