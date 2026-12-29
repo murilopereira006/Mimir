@@ -11,9 +11,9 @@ Mimir is an offline-first EPUB reader in development for Android and the web. It
 
 Imagine reading a chapter about motivation. One sentence explains an idea clearly. Another gives you a question to ask a teacher.
 
-| While reading | When you come back |
-| --- | --- |
-| Select the first sentence and tap **Pencil**. | Find the underline in your **Notebook**, with the original passage and any comment you added. |
+| While reading                                       | When you come back                                                                                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Select the first sentence and tap **Pencil**.       | Find the underline in your **Notebook**, with the original passage and any comment you added.                                     |
 | Select the second sentence and tap **Sticky note**. | Find it in your **Review queue**. Add a person or project, jump back to the passage, and mark it resolved after the conversation. |
 
 Both actions should take one tap after selection. You can add details later.
@@ -32,13 +32,13 @@ A self-hosted narrator will generate audio chapter by chapter with Kokoro. The r
 
 ## Technical direction
 
-| Component | Planned implementation |
-| --- | --- |
-| Reader | React, TypeScript, Vite, foliate-js |
-| Android | Capacitor, native audio playback, SQLite |
-| Web | SQLite WASM and browser storage |
-| Sync service | Bun, Elysia, PostgreSQL |
-| Narration | Python, Kokoro, chapter audio and timing maps |
+| Component    | Planned implementation                        |
+| ------------ | --------------------------------------------- |
+| Reader       | React, TypeScript, Vite, foliate-js           |
+| Android      | Capacitor, native audio playback, SQLite      |
+| Web          | SQLite WASM and browser storage               |
+| Sync service | Bun, Elysia, PostgreSQL                       |
+| Narration    | Python, Kokoro, chapter audio and timing maps |
 
 ## What we’re testing first
 
@@ -70,16 +70,16 @@ npm run apk        # apps/mobile/android/app/build/outputs/apk/debug/app-debug.a
 
 `apps/mobile/android` is generated and not committed. The Android app uses the network only to reach the server you connect it to.
 
-| Path                 | Contents                                                        |
-| -------------------- | --------------------------------------------------------------- |
-| `apps/web`           | React app and PWA                                               |
-| `apps/server`        | Bun API: accounts, devices, sync, book files and metrics        |
-| `apps/mobile`        | Capacitor shell and the SQLite plugin                           |
-| `packages/core`      | Text model, progress and reading rules, with no framework       |
-| `packages/database`  | Schema, migrations and library queries                          |
-| `packages/sync`      | Sync protocol, server rules and device client                   |
-| `packages/reader`    | EPUB validation, sanitizing and the vendored foliate-js adapter |
-| `packages/ui`        | Design tokens and base components                               |
+| Path                | Contents                                                        |
+| ------------------- | --------------------------------------------------------------- |
+| `apps/web`          | React app and PWA                                               |
+| `apps/server`       | Bun API: accounts, devices, sync, book files and metrics        |
+| `apps/mobile`       | Capacitor shell and the SQLite plugin                           |
+| `packages/core`     | Text model, progress and reading rules, with no framework       |
+| `packages/database` | Schema, migrations and library queries                          |
+| `packages/sync`     | Sync protocol, server rules and device client                   |
+| `packages/reader`   | EPUB validation, sanitizing and the vendored foliate-js adapter |
+| `packages/ui`       | Design tokens and base components                               |
 
 ## Contributing
 
