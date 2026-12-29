@@ -4,8 +4,8 @@
 
 Mimir is an offline-first EPUB reader in development for Android and the web. It brings two habits from paper books to the screen — pencil marks for passages worth remembering and sticky notes for things you want to do later.
 
-> **Project status — Phase 0 · Proof of concept**
-> The features below describe the intended experience. There is no stable release or supported installation procedure yet.
+> **Project status — Phase 1 · Library and reader**
+> You can import DRM-free EPUBs and read them offline on the web (PWA) and on Android (debug build). Pencil marks, sticky notes, sync and narration are not built yet, and there is no release.
 
 ## From a passage to a conversation
 
@@ -49,6 +49,35 @@ A self-hosted narrator will generate audio chapter by chapter with Kokoro. The r
 - Do confirmed edits survive an interrupted offline write?
 - Can the reader keep EPUB content isolated from device capabilities?
 - Can two devices reconnect without losing edits or duplicating notes?
+
+## Running from source
+
+Requires Node 24 and Google Chrome (for the browser tests).
+
+```bash
+npm ci
+npm run dev        # web app at the address Vite prints
+npm run build && npm run preview
+npm run check      # lint, types and unit tests
+npm run e2e        # acceptance tests in the browser
+```
+
+The Android build also needs JDK 21 and the Android SDK (`ANDROID_HOME`), with platform 37 and build tools 37:
+
+```bash
+npm run apk        # apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+`apps/mobile/android` is generated and not committed. The Android app declares no internet permission.
+
+| Path                 | Contents                                                        |
+| -------------------- | --------------------------------------------------------------- |
+| `apps/web`           | React app and PWA                                               |
+| `apps/mobile`        | Capacitor shell and the SQLite plugin                           |
+| `packages/core`      | Text model, progress and reading rules, with no framework       |
+| `packages/database`  | Schema, migrations and library queries                          |
+| `packages/reader`    | EPUB validation, sanitizing and the vendored foliate-js adapter |
+| `packages/ui`        | Design tokens and base components                               |
 
 ## Contributing
 
