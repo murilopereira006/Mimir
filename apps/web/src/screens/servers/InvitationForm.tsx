@@ -1,6 +1,6 @@
 /** Accepting or declining an invitation, with an account that exists or one it allows to create. */
 import type { InvitationPreview } from '@mimir/protocol';
-import { ApiError } from '@mimir/sync';
+import { ApiError } from '@mimir/sync-client';
 import { Button, TextField } from '@mimir/ui';
 import { useState } from 'react';
 import { t } from '../../i18n.ts';

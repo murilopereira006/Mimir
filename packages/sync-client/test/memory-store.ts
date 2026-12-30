@@ -1,5 +1,5 @@
 /** The server store in memory, so the properties run over the same server rules as production. */
-import type { Item, Store, Tx } from '../src/server.ts';
+import type { Item, Store, Tx } from './server/index.ts';
 
 export class MemoryStore implements Store {
   private items = new Map<string, Item>();

@@ -4,7 +4,14 @@
  */
 import type { LocalDatabase, ServerSource, Sources } from '@mimir/database';
 import type { ServerInfo } from '@mimir/protocol';
-import { ApiClient, ApiError, normalizeAddress, SyncClient, type SyncStatus, type TokenStore } from '@mimir/sync';
+import {
+  ApiClient,
+  ApiError,
+  normalizeAddress,
+  SyncClient,
+  type SyncStatus,
+  type TokenStore,
+} from '@mimir/sync-client';
 import { publications } from '../platform/publications.ts';
 
 export interface SyncState {

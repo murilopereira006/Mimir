@@ -3,8 +3,8 @@ import { exportBackup, Library, migrate, Notebook } from '@mimir/database';
 import type { Transport } from '@mimir/protocol';
 import { nodeDatabase } from '../../database/test/node-database.ts';
 import { SyncClient } from '../src/client.ts';
-import { SyncService } from '../src/server.ts';
 import { MemoryStore } from './memory-store.ts';
+import { SyncService } from './server/index.ts';
 
 export const quote = (exact = 'um trecho qualquer do livro') => ({
   section: 0,

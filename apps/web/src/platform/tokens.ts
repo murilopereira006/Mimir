@@ -3,7 +3,7 @@
  * kept in the database or in web storage (SECURITY 3).
  */
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import type { TokenStore } from '@mimir/sync';
+import type { TokenStore } from '@mimir/sync-client';
 
 interface MimirSecrets {
   get(options: { key: string }): Promise<{ value: string | null }>;

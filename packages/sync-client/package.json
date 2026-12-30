@@ -1,5 +1,5 @@
 {
-  "name": "@mimir/sync",
+  "name": "@mimir/sync-client",
   "version": "0.1.0",
   "private": true,
   "type": "module",

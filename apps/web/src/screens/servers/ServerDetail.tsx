@@ -1,7 +1,7 @@
 /** One server: connection, session, what it keeps and what it shares. */
 import type { ServerSource } from '@mimir/database';
 import type { Library } from '@mimir/protocol';
-import type { CatalogEntry, Device } from '@mimir/sync';
+import type { CatalogEntry, Device } from '@mimir/sync-client';
 import { Button, TextField } from '@mimir/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { t } from '../../i18n.ts';

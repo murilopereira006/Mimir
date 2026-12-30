@@ -1,4 +1,4 @@
-import { SyncClient } from '@mimir/sync';
+import { SyncClient } from '@mimir/sync-client';
 import { describe, expect, it } from 'vitest';
 import { Library, LOCAL_SOURCE, MIGRATIONS, migrate, type NewBook, Sources } from '../src/index.ts';
 import { nodeDatabase } from './node-database.ts';

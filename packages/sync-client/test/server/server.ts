@@ -2,7 +2,6 @@
  * The server rules (SYNC_PROTOCOL 4 and 5), independent of the database that keeps them. The API runs
  * them over PostgreSQL and the property tests over memory.
  */
-import { mergeRanges, parseRanges } from '@mimir/core';
 import {
   type Data,
   MAX_CLOCK_AHEAD_MS,
@@ -15,6 +14,7 @@ import {
   syncEntity,
   type Value,
 } from '@mimir/protocol';
+import { mergeRanges, parseRanges } from './ranges.ts';
 
 export interface FieldVersion {
   hlc: string;

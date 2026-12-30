@@ -1,6 +1,0 @@
-# `tls internal` makes Caddy issue the certificate itself; its root certificate has to be trusted by
-# each device. With a public name, replace it with a certificate from the DNS challenge (README.md).
-{$MIMIR_HOST} {
-	tls internal
-	reverse_proxy api:3000
-}
