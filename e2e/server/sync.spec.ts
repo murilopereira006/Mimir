@@ -1,27 +1,33 @@
-/** Phase 3: two browser contexts are the phone and the tablet of one account (ROADMAP 5). */
+/**
+ * Against a real Mimir-server (see playwright.server.config.ts). Two browser contexts are the phone and
+ * the tablet of one account, or two people.
+ */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { epub } from '../fixtures.ts';
 
 const PASSWORD = `test-${Date.now()}-password`;
 const PROJECT = process.env.COMPOSE_PROJECT_NAME ?? 'mimir-validate';
+const SERVER = process.env.MIMIR_SERVER_DIR ?? '../Mimir-server';
+const URL = process.env.MIMIR_URL ?? 'http://127.0.0.1:3999';
 
 const compose = (args: string[], input?: string) =>
   execFileSync(
     'docker',
-    ['compose', '-p', PROJECT, '-f', 'infrastructure/docker/compose.yaml']
+    ['compose', '-p', PROJECT, '-f', `${SERVER}/infrastructure/docker/compose.yaml`]
       .concat(
         (process.env.COMPOSE_OVERRIDE ?? '')
           .split(' ')
           .filter(Boolean)
-          .flatMap((f) => ['-f', f]),
+          .flatMap((f) => ['-f', `${SERVER}/infrastructure/docker/${f}`]),
       )
       .concat(args),
     { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] },
   );
 
-const createUser = (name: string) =>
-  compose(['exec', '-T', 'api', 'bun', 'apps/server/src/cli.ts', 'create-user', name], `${PASSWORD}\n`);
+const cli = (args: string[], input?: string) => compose(['exec', '-T', 'api', 'bun', 'src/cli.ts', ...args], input);
+const createUser = (name: string) => cli(['create-user', name], `${PASSWORD}\n`);
 
 const SENTENCES = [
   'O vizinho pretendia erguer outra cerca antes das chuvas.',
@@ -37,11 +43,12 @@ async function device(browser: Browser, user: string, name: string) {
   const page = await context.newPage();
   await page.goto('/');
   await goTo(page, 'Perfil');
+  await page.getByRole('button', { name: 'Adicionar servidor' }).click();
   await page.getByLabel('Usuário').fill(user);
   await page.getByLabel('Senha').fill(PASSWORD);
   await page.getByLabel('Nome deste aparelho').fill(name);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByText(`Conectado como ${user}`)).toBeVisible();
+  await expect(page.getByText('Guarda suas anotações')).toBeVisible();
   await goTo(page, 'Biblioteca');
   return { context, page };
 }
@@ -91,8 +98,13 @@ const leaveReader = async (page: Page) => {
   await back.click();
 };
 
-const syncNow = async (page: Page) => {
+const openServer = async (page: Page) => {
   await goTo(page, 'Perfil');
+  await page.getByRole('button', { name: /^Abrir / }).click();
+};
+
+const syncNow = async (page: Page) => {
+  await openServer(page);
   await page.getByRole('button', { name: 'Sincronizar agora' }).click();
   await expect(page.locator('.sync-status')).toHaveText('Tudo salvo e sincronizado');
 };
@@ -153,7 +165,7 @@ test('the book and an offline mark reach the other device; conflicts ask; revoca
   }
 
   // Acceptance: a revoked device loses access; what it has stays.
-  await goTo(tablet.page, 'Perfil');
+  await openServer(tablet.page);
   await tablet.page.locator('.list li').filter({ hasText: 'Celular' }).getByRole('button', { name: 'Revogar' }).click();
   await goTo(phone.page, 'Perfil');
   await expect(phone.page.locator('.sync-status')).toContainText('O acesso deste aparelho foi encerrado', {
@@ -190,4 +202,73 @@ test('a stopped server changes nothing about reading, and the queue goes when it
   }
   await expect(phone.page.locator('.sync-status')).toHaveText('Tudo salvo e sincronizado', { timeout: 90_000 });
   await phone.context.close();
+});
+
+/** Puts a book in a library through the API, as the owner would with a client that uploads. */
+async function upload(user: string, library: string, file: Buffer): Promise<void> {
+  const login = await fetch(`${URL}/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: user, password: PASSWORD, deviceName: 'teste', deviceId: 'teste-upload' }),
+  });
+  const { accessToken } = (await login.json()) as { accessToken: string };
+  const hash = createHash('sha256').update(file).digest('hex');
+  const saved = await fetch(`${URL}/v1/libraries/${library}/files/${hash}?name=cercas.epub`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${accessToken}` },
+    body: new Uint8Array(file),
+  });
+  expect(saved.ok).toBe(true);
+}
+
+test('an invited reader gets the books of one library and loses them when removed', async ({ browser }) => {
+  const owner = `dona${Date.now()}`;
+  const guest = `bento${Date.now()}`;
+  createUser(owner);
+  createUser(guest);
+  const library = /Library (\S+) created/.exec(cli(['create-library', 'Estante', owner]))?.[1] ?? '';
+  await upload(owner, library, await book());
+
+  const host = await device(browser, owner, 'Dona');
+  const openLibrary = async (page: Page) => {
+    await openServer(page);
+    await page.getByRole('button', { name: 'Estante' }).click();
+  };
+  await openLibrary(host.page);
+  await host.page.getByRole('button', { name: 'Criar convite' }).click();
+  const token = (await host.page.locator('.code code').textContent()) ?? '';
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/');
+  await goTo(page, 'Perfil');
+  await page.getByRole('button', { name: 'Usar um convite' }).click();
+  await page.getByLabel('Código do convite').fill(token);
+  await page.getByRole('button', { name: 'Ver convite' }).click();
+  await page.getByLabel('Usuário').fill(guest);
+  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Aceitar' }).click();
+  await expect(page.getByText('Você agora tem acesso a "Estante".')).toBeVisible();
+
+  await goTo(page, 'Biblioteca');
+  await openLibrary(page);
+  await page.getByRole('button', { name: /^Adicionar / }).click();
+  await expect(page.getByRole('status').filter({ hasText: ':' })).toBeVisible();
+  // A reader manages nothing.
+  await expect(page.getByRole('button', { name: 'Criar convite' })).toHaveCount(0);
+
+  await goTo(host.page, 'Biblioteca');
+  await openLibrary(host.page);
+  await host.page.getByRole('button', { name: `Revogar acesso de ${guest}` }).click();
+  await host.page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(host.page.getByRole('button', { name: `Revogar acesso de ${guest}` })).toHaveCount(0);
+
+  await goTo(page, 'Biblioteca');
+  await openServer(page);
+  await expect(page.getByText('Você ainda não tem acesso a nenhuma biblioteca neste servidor.')).toBeVisible();
+  // What was already downloaded is still there to read.
+  await goTo(page, 'Biblioteca');
+  await openBook(page);
+  await context.close();
+  await host.context.close();
 });

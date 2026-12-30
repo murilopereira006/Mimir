@@ -1,7 +1,11 @@
 /**
- * The phase 3 acceptance criteria against a real server. Needs the compose stack running:
- *   COMPOSE_PROJECT_NAME=mimir-validate MIMIR_PORT=3999 docker compose -f infrastructure/docker/compose.yaml up -d --build --wait
- * The tests create accounts in it and stop and start its API.
+ * The server scenarios against a real Mimir-server in Docker. Build the app, then start the stack from
+ * the server repository, serving this build:
+ *   npm run build
+ *   MIMIR_WEB=$PWD/apps/web/dist MIMIR_WEB_DIR=/app/web MIMIR_PORT=3999 \
+ *     docker compose -p mimir-validate -f ../Mimir-server/infrastructure/docker/compose.yaml up -d --build --wait
+ *   MIMIR_SERVER_DIR=../Mimir-server npx playwright test -c playwright.server.config.ts
+ * The tests create accounts and libraries in it and stop and start its API.
  */
 import { defineConfig } from '@playwright/test';
 
