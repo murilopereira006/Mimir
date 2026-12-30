@@ -356,11 +356,17 @@ export class SyncClient {
     ];
   }
 
-  /** Books on this device whose file the server has not confirmed. */
+  /**
+   * Books whose file the server has not confirmed. A file known only from another server stays out: it
+   * is not the user's to pass on (ADR 0007).
+   */
   async filesToSend(): Promise<string[]> {
     const rows = await this.db.query(
-      `SELECT DISTINCT sha256 FROM book_files WHERE deleted_at IS NULL
-       AND sha256 NOT IN (SELECT sha256 FROM sync_files)`,
+      `SELECT DISTINCT f.sha256 FROM book_files f WHERE f.deleted_at IS NULL
+       AND f.sha256 NOT IN (SELECT sha256 FROM sync_files)
+       AND (NOT EXISTS (SELECT 1 FROM file_origins o WHERE o.sha256 = f.sha256)
+         OR EXISTS (SELECT 1 FROM file_origins o JOIN sources s ON s.id = o.source_id
+           WHERE o.sha256 = f.sha256 AND (s.kind = 'local' OR s.sync = 1)))`,
     );
     return rows.map((r) => String(r.sha256));
   }

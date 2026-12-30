@@ -84,6 +84,28 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
   ],
   // Phase 3: identifiers that two devices agree on, and the queue of changes to send.
   syncMigration(),
+  // Several servers, the origin of each file and the copies on this device (ADR 0007). Device only.
+  [
+    `CREATE TABLE sources (id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('local','server')),
+      name TEXT NOT NULL, url TEXT NOT NULL DEFAULT '', username TEXT NOT NULL DEFAULT '',
+      user_id TEXT NOT NULL DEFAULT '', server_id TEXT, sync INTEGER NOT NULL DEFAULT 0, token_key TEXT NOT NULL DEFAULT '',
+      added_at INTEGER NOT NULL, removed_at INTEGER)`,
+    // An account is the same at a new address when the server says who it is (`serverId`).
+    "CREATE UNIQUE INDEX sources_account ON sources (url, user_id) WHERE kind = 'server'",
+    'CREATE UNIQUE INDEX sources_sync ON sources (sync) WHERE sync = 1',
+    "INSERT INTO sources (id, kind, name, added_at) VALUES ('local', 'local', '', 0)",
+    // The one server of earlier versions. Its session stays in the unnamed slot of secure storage.
+    `INSERT INTO sources (id, kind, name, url, username, user_id, sync, added_at)
+      SELECT 'server-1', 'server', json_extract(value, '$.url'), json_extract(value, '$.url'),
+        json_extract(value, '$.username'), json_extract(value, '$.userId'), 1, 0
+      FROM preferences WHERE key = 'server' AND json_valid(value) AND json_extract(value, '$.url') IS NOT NULL
+        AND json_extract(value, '$.username') IS NOT NULL AND json_extract(value, '$.userId') IS NOT NULL`,
+    "DELETE FROM preferences WHERE key = 'server'",
+    `CREATE TABLE file_origins (sha256 TEXT NOT NULL, source_id TEXT NOT NULL REFERENCES sources(id),
+      library_id TEXT NOT NULL DEFAULT '', remote_id TEXT NOT NULL DEFAULT '', seen_at INTEGER NOT NULL,
+      PRIMARY KEY (sha256, source_id, library_id, remote_id))`,
+    'CREATE TABLE local_copies (sha256 TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, stored_at INTEGER NOT NULL)',
+  ],
 ];
 
 /** Applies the missing steps, each in its own transaction with its version number. */
