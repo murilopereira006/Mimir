@@ -3,6 +3,7 @@ import { type Book, type Library, LOCAL_SOURCE, type Origin, type Sources } from
 import { buildContentMap, ImportError, openBook, readBookInfo, validateEpub } from '@mimir/reader';
 import { t } from './i18n.ts';
 import { writeFile } from './platform/files.ts';
+import { publications } from './platform/publications.ts';
 
 export interface ImportResult {
   name: string;
@@ -38,7 +39,7 @@ async function importOne(
     const info = await readBookInfo(book, file.name.replace(/\.epub$/i, ''));
     const map = await buildContentMap(book, hash, (done, total) => onStep(t.indexing(done, total)));
     // Files go first: a row never points to a file that was not written.
-    await writeFile('books', hash, file);
+    await publications.put(hash, file);
     await writeFile('maps', hash, JSON.stringify(map));
     if (info.cover) await writeFile('covers', hash, info.cover);
     // Before the book exists, so synchronization never sees it without knowing whose it is.
@@ -99,7 +100,7 @@ export async function addVersion({ library, sources }: Shelves, book: Book, file
   const opened = await openBook(file);
   try {
     const map = await buildContentMap(opened, hash);
-    await writeFile('books', hash, file);
+    await publications.put(hash, file);
     await writeFile('maps', hash, JSON.stringify(map));
     await sources.addOrigins([{ sha256: hash, ...FROM_DEVICE }]);
     await sources.addCopy(hash);
@@ -125,7 +126,7 @@ export async function receiveFile(sha: string, coverName: string | null, file: F
   try {
     const map = await buildContentMap(opened, sha);
     const info = await readBookInfo(opened, file.name);
-    await writeFile('books', sha, file);
+    await publications.put(sha, file);
     await writeFile('maps', sha, JSON.stringify(map));
     if (info.cover && coverName) await writeFile('covers', coverName, info.cover);
   } finally {

@@ -6,6 +6,7 @@ import { type ImportResult, importError, importFiles } from '../importer.ts';
 import { openReader } from '../navigation.ts';
 import { readFile, removeFile } from '../platform/files.ts';
 import { isNative, type Storage } from '../platform/index.ts';
+import { publications } from '../platform/publications.ts';
 import { downloadBook } from '../sync/download.ts';
 import { useSync } from '../sync/useSync.ts';
 import { VersionSheet } from './VersionSheet.tsx';
@@ -66,7 +67,7 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
 
   const refresh = useCallback(async () => {
     const list = await library.list();
-    const present = await Promise.all(list.map((b) => readFile('books', b.sha256)));
+    const present = await Promise.all(list.map((b) => publications.has(b.sha256)));
     setRemote(new Set(list.filter((_, i) => !present[i]).map((b) => b.fileId)));
     await sources.reconcileCopies(new Set(list.filter((_, i) => present[i]).map((b) => b.sha256)));
     setOrigins(await sources.origins());
@@ -101,7 +102,7 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
   /** Frees the space of this copy. The book, its progress and its notes stay. */
   const removeCopy = async (book: Book) => {
     setSelected(null);
-    await Promise.all([removeFile('books', book.sha256), removeFile('maps', book.sha256)]);
+    await Promise.all([publications.remove(book.sha256), removeFile('maps', book.sha256)]);
     await refresh();
   };
 
@@ -134,7 +135,7 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
     await library.remove(book);
     // Only the copy on this device goes; the original file the user imported is untouched.
     await Promise.all(
-      files.flatMap(({ sha256 }) => [removeFile('books', sha256), removeFile('maps', sha256)]).concat(covers),
+      files.flatMap(({ sha256 }) => [publications.remove(sha256), removeFile('maps', sha256)]).concat(covers),
     );
     await refresh();
   };

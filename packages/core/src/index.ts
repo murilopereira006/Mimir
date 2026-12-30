@@ -4,6 +4,7 @@ export * from './id.ts';
 export * from './markdown.ts';
 export * from './marks.ts';
 export * from './progress.ts';
+export * from './publication-storage.ts';
 export * from './ranges.ts';
 export * from './search.ts';
 export * from './sentences.ts';

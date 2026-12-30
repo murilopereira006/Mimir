@@ -27,8 +27,8 @@ import { colorOf, iconOf } from '../notes/categories.ts';
 import { categoryOf, kindName } from '../notes/describe.ts';
 import { KindBadge } from '../notes/NoteCard.tsx';
 import { useNotes } from '../notes/useNotes.ts';
-import { readFile } from '../platform/files.ts';
 import type { Storage } from '../platform/index.ts';
+import { publications } from '../platform/publications.ts';
 import { DEFAULTS, type Preferences, parsePreferences, themeOf, toAppearance } from '../reader/appearance.ts';
 import { loadMap } from '../reader/load-map.ts';
 import { AppearanceSheet, SearchSheet, TocSheet } from '../reader/panels.tsx';
@@ -273,7 +273,7 @@ export function ReaderScreen(props: { storage: Storage; fileId: string; focus: s
     let created: ReaderEngine | null = null;
     const start = async () => {
       const found = await library.get(fileId);
-      const file = found && (await readFile('books', found.sha256));
+      const file = found && (await publications.get(found.sha256));
       if (!found || !file) throw new Error('The book is not on this device');
       const [stored, savedPreferences] = [
         await library.progress(fileId),

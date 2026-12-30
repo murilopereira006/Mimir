@@ -5,7 +5,7 @@
 import type { LocalDatabase, ServerSource, Sources } from '@mimir/database';
 import type { ServerInfo } from '@mimir/protocol';
 import { ApiClient, ApiError, normalizeAddress, SyncClient, type SyncStatus, type TokenStore } from '@mimir/sync';
-import { readFile } from '../platform/files.ts';
+import { publications } from '../platform/publications.ts';
 
 export interface SyncState {
   /** Every server this device is connected to. */
@@ -202,7 +202,7 @@ export class SyncController {
   /** A book whose file cannot be sent now does not stop the others or the notes. */
   private async sendFiles(api: ApiClient): Promise<void> {
     for (const sha of await this.client.filesToSend()) {
-      const file = await readFile('books', sha);
+      const file = await publications.get(sha);
       if (!file) continue;
       try {
         if (!(await api.hasBlob(sha))) await api.putBlob(sha, file);
