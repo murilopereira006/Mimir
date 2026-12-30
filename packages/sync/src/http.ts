@@ -1,5 +1,24 @@
 /** The API over HTTP, with the tokens kept fresh (SECURITY 3). */
-import { type Operation, PROTOCOL_VERSION, type PullResponse, type PushResponse, type Transport } from './protocol.ts';
+import {
+  type CreatedInvitation,
+  type Device,
+  type Invitation,
+  type InvitationPreview,
+  type Library,
+  type LibraryEntry,
+  type Login,
+  type Me,
+  type Member,
+  type NewInvitation,
+  type Operation,
+  PROTOCOL_VERSION,
+  type PullResponse,
+  type PushResponse,
+  type Registration,
+  type Role,
+  type ServerInfo,
+  type Transport,
+} from '@mimir/protocol';
 
 export class ApiError extends Error {
   constructor(
@@ -10,28 +29,7 @@ export class ApiError extends Error {
   }
 }
 
-export interface ServerInfo {
-  name: 'mimir';
-  protocol: number;
-}
-
-export interface Login {
-  accessToken: string;
-  /** Absent in the browser, where it travels in an HttpOnly cookie. */
-  refreshToken?: string;
-  userId: string;
-  username: string;
-  deviceId: string;
-}
-
-export interface Device {
-  id: string;
-  name: string;
-  createdAt: number;
-  lastSeenAt: number;
-  current: boolean;
-}
-
+/** A book of the shared folder, as servers without libraries list it. */
 export interface CatalogEntry {
   id: string;
   name: string;
@@ -78,6 +76,8 @@ export class ApiClient implements Transport {
     return this.request(`${this.base}${path}`, {
       ...init,
       headers,
+      // A token is for one origin; a redirect could carry it to another.
+      redirect: 'error',
       credentials: this.tokens.web ? 'same-origin' : 'omit',
       signal: AbortSignal.timeout(timeout),
     });
@@ -192,4 +192,85 @@ export class ApiClient implements Transport {
   async catalogFile(id: string): Promise<Blob> {
     return (await this.authorized(`/v1/catalog/${encodeURIComponent(id)}`, {}, 10 * 60_000)).blob();
   }
+
+  private async read<T>(path: string, init: RequestInit = {}): Promise<T> {
+    return (await this.authorized(path, init)).json() as Promise<T>;
+  }
+
+  private async remove(path: string): Promise<void> {
+    await this.authorized(path, { method: 'DELETE' });
+  }
+
+  me(): Promise<Me> {
+    return this.read('/v1/me');
+  }
+
+  libraries(): Promise<Library[]> {
+    return this.read('/v1/libraries');
+  }
+
+  entries(library: string): Promise<LibraryEntry[]> {
+    return this.read(`${libraryPath(library)}/entries`);
+  }
+
+  async entryFile(library: string, entry: string): Promise<Blob> {
+    const path = `${libraryPath(library)}/entries/${encodeURIComponent(entry)}/file`;
+    return (await this.authorized(path, {}, 10 * 60_000)).blob();
+  }
+
+  members(library: string): Promise<Member[]> {
+    return this.read(`${libraryPath(library)}/members`);
+  }
+
+  async setRole(library: string, user: string, role: Role): Promise<void> {
+    await this.authorized(`${libraryPath(library)}/members/${encodeURIComponent(user)}`, {
+      ...this.json({ role }),
+      method: 'PATCH',
+    });
+  }
+
+  removeMember(library: string, user: string): Promise<void> {
+    return this.remove(`${libraryPath(library)}/members/${encodeURIComponent(user)}`);
+  }
+
+  leave(library: string): Promise<void> {
+    return this.remove(`${libraryPath(library)}/members/me`);
+  }
+
+  invitations(library: string): Promise<Invitation[]> {
+    return this.read(`${libraryPath(library)}/invitations`);
+  }
+
+  invite(library: string, invitation: NewInvitation): Promise<CreatedInvitation> {
+    return this.read(`${libraryPath(library)}/invitations`, this.json(invitation));
+  }
+
+  revokeInvitation(library: string, id: string): Promise<void> {
+    return this.remove(`${libraryPath(library)}/invitations/${encodeURIComponent(id)}`);
+  }
+
+  acceptInvitation(token: string): Promise<Library> {
+    return this.read('/v1/invitations/accept', this.json({ token }));
+  }
+
+  async declineInvitation(token: string): Promise<void> {
+    await this.authorized('/v1/invitations/decline', this.json({ token }));
+  }
+
+  private async anonymous<T>(path: string, body: unknown): Promise<T> {
+    const response = await this.call(path, this.json(body));
+    if (!response.ok) await this.fail(response);
+    return (await response.json()) as T;
+  }
+
+  /** What an invitation offers, before there is an account. The token goes in the body, never the URL. */
+  previewInvitation(token: string): Promise<InvitationPreview> {
+    return this.anonymous('/v1/invitations/preview', { token });
+  }
+
+  async register(registration: Registration): Promise<void> {
+    await this.anonymous('/v1/invitations/register', registration);
+  }
 }
+
+const libraryPath = (library: string) => `/v1/libraries/${encodeURIComponent(library)}`;

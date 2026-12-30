@@ -18,6 +18,7 @@ COPY --from=build /src/node_modules ./node_modules
 COPY --from=build /src/packages/core ./packages/core
 COPY --from=build /src/packages/database ./packages/database
 COPY --from=build /src/packages/sync ./packages/sync
+COPY --from=build /src/packages/protocol ./packages/protocol
 COPY --from=build /src/apps/server ./apps/server
 COPY --from=build /src/apps/web/dist ./web
 # Not /data/heartbeat: the backup container owns that volume.

@@ -2,9 +2,10 @@
  * The five properties of SYNC_PROTOCOL 10 over random histories of two devices. `SEQUENCES=10000`
  * runs the acceptance length (ROADMAP, phase 3).
  */
+
+import type { Operation, Transport } from '@mimir/protocol';
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
-import type { Operation, Transport } from '../src/protocol.ts';
 import { BOOK, type Device, device, quote, Server, state } from './devices.ts';
 
 const RUNS = Number(process.env.SEQUENCES ?? 60);

@@ -7,5 +7,4 @@ export * from './progress.ts';
 export * from './ranges.ts';
 export * from './search.ts';
 export * from './sentences.ts';
-export * from './sync-entities.ts';
 export * from './tracker.ts';

@@ -2,7 +2,7 @@
  * The local side of synchronization. Triggers record which columns changed, in the same transaction
  * as the change, so no repository can forget to queue something (SYNC_PROTOCOL 2).
  */
-import { SYNC_ENTITIES, type SyncEntity } from '@mimir/core';
+import { SYNC_ENTITIES, type SyncEntity } from '@mimir/protocol';
 
 const keyOf = (entity: SyncEntity, row: 'NEW' | 'OLD') =>
   `json_array(${entity.keys.map((k) => `${row}.${k}`).join(', ')})`;

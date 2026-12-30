@@ -1,7 +1,17 @@
 /** The device side: send what changed, then take what the server has (SYNC_PROTOCOL 2, 6 and 7). */
-import { SYNC_ENTITIES, type SyncEntity, syncEntity } from '@mimir/core';
+
 import type { LocalDatabase, Row, SqlValue, Statement } from '@mimir/database';
-import { type Change, type Data, type Operation, PUSH_LIMIT, stamp, type Transport } from './protocol.ts';
+import {
+  type Change,
+  type Data,
+  type Operation,
+  PUSH_LIMIT,
+  SYNC_ENTITIES,
+  type SyncEntity,
+  stamp,
+  syncEntity,
+  type Transport,
+} from '@mimir/protocol';
 
 /** Comment versions go before the comment itself, so the server can tell which one came from which. */
 const sendRank = (entity: string): number => {

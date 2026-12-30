@@ -1,8 +1,8 @@
 /** Simulated devices: the real local database and repositories, talking to the real server rules. */
 import { exportBackup, Library, migrate, Notebook } from '@mimir/database';
+import type { Transport } from '@mimir/protocol';
 import { nodeDatabase } from '../../database/test/node-database.ts';
 import { SyncClient } from '../src/client.ts';
-import type { Transport } from '../src/protocol.ts';
 import { SyncService } from '../src/server.ts';
 import { MemoryStore } from './memory-store.ts';
 
