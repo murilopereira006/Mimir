@@ -1,11 +1,12 @@
-import type { Book } from '@mimir/database';
+import { type Book, LOCAL_SOURCE, type ServerSource } from '@mimir/database';
 import { Button, EmptyState, Icon, IconButton, ProgressBar, Sheet } from '@mimir/ui';
 import { type ChangeEvent, type DragEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { t } from '../i18n.ts';
-import { type ImportResult, importError, importFiles, receiveFile } from '../importer.ts';
+import { type ImportResult, importError, importFiles } from '../importer.ts';
 import { openReader } from '../navigation.ts';
 import { readFile, removeFile } from '../platform/files.ts';
 import { isNative, type Storage } from '../platform/index.ts';
+import { downloadBook } from '../sync/download.ts';
 import { useSync } from '../sync/useSync.ts';
 import { VersionSheet } from './VersionSheet.tsx';
 
@@ -44,7 +45,7 @@ function Cover({ book }: { book: Book }) {
 const status = (book: Book) => (book.status === 'finished' ? t.finished : t.percentRead(book.percentage));
 
 export function LibraryScreen({ storage }: { storage: Storage }) {
-  const { library, notebook } = storage;
+  const { library, notebook, sources } = storage;
   const [books, setBooks] = useState<Book[] | null>(null);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState<{ file: string; step: string } | null>(null);
@@ -58,42 +59,55 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
   /** Books known from another device whose file is not here yet. */
   const [remote, setRemote] = useState<ReadonlySet<string>>(new Set());
   const [downloadError, setDownloadError] = useState('');
-  const { connection, revision } = useSync(storage.sync);
+  const { connection, servers, revision } = useSync(storage.sync);
+  /** Sources of each file by content hash, and the one the list is narrowed to. */
+  const [origins, setOrigins] = useState<ReadonlyMap<string, string[]>>(new Map());
+  const [source, setSource] = useState('');
 
   const refresh = useCallback(async () => {
     const list = await library.list();
     const present = await Promise.all(list.map((b) => readFile('books', b.sha256)));
     setRemote(new Set(list.filter((_, i) => !present[i]).map((b) => b.fileId)));
+    await sources.reconcileCopies(new Set(list.filter((_, i) => present[i]).map((b) => b.sha256)));
+    setOrigins(await sources.origins());
     setBooks(list);
-  }, [library]);
+  }, [library, sources]);
   useEffect(() => {
     void revision;
     void refresh();
   }, [refresh, revision]);
 
-  const open = async (book: Book) => {
-    if (!remote.has(book.fileId)) return openReader(book.fileId);
-    const server = storage.sync.server;
-    if (busy) return;
+  const fetchBook = async (book: Book, from?: ServerSource) => {
+    if (busy) return false;
     setDownloadError('');
     setBusy({ file: book.title, step: t.downloading });
     try {
-      if (!server) throw new Error('No server');
-      const blob = await server.getBlob(book.sha256);
-      await receiveFile(book.sha256, book.coverSha256, new File([blob], `${book.title}.epub`));
+      await downloadBook(storage, book, from);
       await refresh();
-      openReader(book.fileId);
+      return true;
     } catch (error) {
       console.warn('The book was not downloaded', error);
       setDownloadError(importError(error) === t.errors.unknown ? t.downloadFailed : importError(error));
+      return false;
     } finally {
       setBusy(null);
     }
   };
 
+  const open = async (book: Book) => {
+    if (!remote.has(book.fileId) || (await fetchBook(book))) openReader(book.fileId);
+  };
+
+  /** Frees the space of this copy. The book, its progress and its notes stay. */
+  const removeCopy = async (book: Book) => {
+    setSelected(null);
+    await Promise.all([removeFile('books', book.sha256), removeFile('maps', book.sha256)]);
+    await refresh();
+  };
+
   const add = async (files: File[]) => {
     if (busy || files.length === 0) return;
-    const done = await importFiles(library, files, (file, step) => setBusy({ file, step }));
+    const done = await importFiles(storage, files, (file, step) => setBusy({ file, step }));
     setBusy(null);
     await refresh();
     // A single book that went in needs no summary.
@@ -127,7 +141,12 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
 
   if (!books) return null;
   const needle = query.trim().toLocaleLowerCase();
-  const shown = books.filter((b) => `${b.title} ${b.authors}`.toLocaleLowerCase().includes(needle));
+  const from = (b: Book) => origins.get(b.sha256) ?? [];
+  const shown = books.filter(
+    (b) =>
+      `${b.title} ${b.authors}`.toLocaleLowerCase().includes(needle) &&
+      (!source || (source === LOCAL_SOURCE ? !remote.has(b.fileId) : from(b).includes(source))),
+  );
   const current = books.find((b) => b.lastReadAt !== null && b.status !== 'finished');
 
   return (
@@ -226,6 +245,20 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
+          {servers.length > 0 && (
+            <div className="field">
+              <label htmlFor="library-source">{t.showFrom}</label>
+              <select id="library-source" value={source} onChange={(e) => setSource(e.target.value)}>
+                <option value="">{t.allSources}</option>
+                <option value={LOCAL_SOURCE}>{t.onThisDevice}</option>
+                {servers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <p className="count">{shown.length === 0 ? t.noMatch : t.books(shown.length)}</p>
           <ul className="grid">
             {shown.map((book) => (
@@ -258,6 +291,39 @@ export function LibraryScreen({ storage }: { storage: Storage }) {
           >
             {t.replaceFile}
           </Button>
+          {servers.length > 0 && (
+            <p className="count">
+              {t.availableAt(
+                [
+                  ...(remote.has(selected.book.fileId) ? [] : [t.onThisDevice]),
+                  ...servers.filter((s) => from(selected.book).includes(s.id)).map((s) => s.name),
+                ].join(', ') ||
+                  (connection?.name ?? ''),
+              )}
+            </p>
+          )}
+          {remote.has(selected.book.fileId) &&
+            servers
+              .filter((s) => from(selected.book).includes(s.id))
+              .map((s) => (
+                <Button
+                  key={s.id}
+                  kind="outline"
+                  icon="download"
+                  onClick={() => {
+                    setSelected(null);
+                    void fetchBook(selected.book, s);
+                  }}
+                >
+                  {t.downloadFrom(s.name)}
+                </Button>
+              ))}
+          {!remote.has(selected.book.fileId) &&
+            (connection || from(selected.book).some((id) => id !== LOCAL_SOURCE)) && (
+              <Button kind="outline" onClick={() => void removeCopy(selected.book)}>
+                {t.removeCopy}
+              </Button>
+            )}
           <p>{connection ? t.removeEverywhere : t.removeConfirm}</p>
           <p>{t.marksKept(selected.marks)}</p>
           <div className="actions">

@@ -39,13 +39,14 @@ describe('server sources', () => {
     expect(await library.list()).toHaveLength(1);
   });
 
-  it('holds two servers at once, each with its own session slot; the first keeps the notes', async () => {
+  it('holds two servers at once, each with its own session slot; only a chosen one keeps the notes', async () => {
     const { sources } = await open();
     const home = await sources.save(account('https://casa', 's1'), 'Casa');
     const family = await sources.save(account('https://familia', 's2'), 'Família');
     expect(home.id).not.toBe(family.id);
     expect(home.tokenKey).not.toBe(family.tokenKey);
-    expect((await sources.servers()).map((s) => s.sync)).toEqual([true, false]);
+    expect((await sources.servers()).map((s) => s.sync)).toEqual([false, false]);
+    await sources.keepNotesOn(home.id);
     await sources.keepNotesOn(family.id);
     expect((await sources.servers()).map((s) => s.sync)).toEqual([false, true]);
   });
@@ -73,7 +74,8 @@ describe('server sources', () => {
 
   it('never offers the server of the notes a book that only came from another server', async () => {
     const { db, library, sources } = await open();
-    await sources.save(account('https://casa', 's1'), 'Casa');
+    const casa = await sources.save(account('https://casa', 's1'), 'Casa');
+    await sources.keepNotesOn(casa.id);
     const family = await sources.save(account('https://familia', 's2'), 'Família');
     for (const letter of ['a', 'b', 'c', 'd']) await library.add(book(letter));
     const origin = (letter: string, sourceId: string) => ({
@@ -82,12 +84,12 @@ describe('server sources', () => {
       libraryId: '',
       remoteId: '',
     });
-    const home = (await sources.servers())[0]!;
+    const [home] = await sources.servers();
     await sources.addOrigins([
       origin('b', family.id),
       origin('c', family.id),
       origin('c', LOCAL_SOURCE),
-      origin('d', home.id),
+      origin('d', home?.id ?? ''),
     ]);
     const client = new SyncClient(db, 'device');
     const offered = async () => (await client.filesToSend()).map((sha) => sha[0]).sort();

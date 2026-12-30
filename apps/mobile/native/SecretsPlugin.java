@@ -19,8 +19,8 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONObject;
 
 /**
- * Keeps one secret, the server refresh token, encrypted with a key that never leaves the Android
- * Keystore.
+ * Keeps the refresh token of each server, encrypted with a key that never leaves the Android Keystore.
+ * The empty slot name is the single server of earlier versions.
  */
 @CapacitorPlugin(name = "MimirSecrets")
 public class SecretsPlugin extends Plugin {
@@ -32,14 +32,15 @@ public class SecretsPlugin extends Plugin {
     public void set(PluginCall call) {
         try {
             String value = call.getString("value");
+            String slot = slot(call);
             SharedPreferences.Editor editor = preferences().edit();
             if (value == null) {
-                editor.clear();
+                editor.remove("iv" + slot).remove("value" + slot);
             } else {
                 Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
                 cipher.init(Cipher.ENCRYPT_MODE, key());
-                editor.putString("iv", encode(cipher.getIV()));
-                editor.putString("value", encode(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8))));
+                editor.putString("iv" + slot, encode(cipher.getIV()));
+                editor.putString("value" + slot, encode(cipher.doFinal(value.getBytes(StandardCharsets.UTF_8))));
             }
             if (!editor.commit()) throw new IllegalStateException("The token was not written");
             call.resolve();
@@ -52,8 +53,8 @@ public class SecretsPlugin extends Plugin {
     public void get(PluginCall call) {
         JSObject answer = new JSObject();
         try {
-            String iv = preferences().getString("iv", null);
-            String value = preferences().getString("value", null);
+            String iv = preferences().getString("iv" + slot(call), null);
+            String value = preferences().getString("value" + slot(call), null);
             if (iv == null || value == null) {
                 answer.put("value", JSONObject.NULL);
             } else {
@@ -65,6 +66,11 @@ public class SecretsPlugin extends Plugin {
         } catch (Exception error) {
             call.reject(error.getMessage());
         }
+    }
+
+    private static String slot(PluginCall call) {
+        String key = call.getString("key", "");
+        return key.isEmpty() ? "" : "." + key;
     }
 
     private SharedPreferences preferences() {

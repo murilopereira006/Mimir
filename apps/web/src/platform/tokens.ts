@@ -6,16 +6,18 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { TokenStore } from '@mimir/sync';
 
 interface MimirSecrets {
-  get(): Promise<{ value: string | null }>;
-  set(options: { value: string | null }): Promise<void>;
+  get(options: { key: string }): Promise<{ value: string | null }>;
+  set(options: { key: string; value: string | null }): Promise<void>;
 }
 
-export function tokenStore(): TokenStore {
-  if (!Capacitor.isNativePlatform()) return { web: true, get: async () => null, set: async () => {} };
-  const plugin = registerPlugin<MimirSecrets>('MimirSecrets');
+const plugin = Capacitor.isNativePlatform() ? registerPlugin<MimirSecrets>('MimirSecrets') : null;
+
+/** One slot per server: a session is only ever read by the client of the server that issued it. */
+export function tokenStore(key: string): TokenStore {
+  if (!plugin) return { web: true, get: async () => null, set: async () => {} };
   return {
     web: false,
-    get: async () => (await plugin.get()).value,
-    set: (value) => plugin.set({ value }),
+    get: async () => (await plugin.get({ key })).value,
+    set: (value) => plugin.set({ key, value }),
   };
 }

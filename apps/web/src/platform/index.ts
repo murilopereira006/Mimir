@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { uuidv7 } from '@mimir/core';
-import { Library, type LocalDatabase, migrate, Notebook } from '@mimir/database';
+import { Library, type LocalDatabase, migrate, Notebook, Sources } from '@mimir/database';
 import { SyncController } from '../sync/controller.ts';
 import { androidDatabase } from './database-android.ts';
 import { webDatabase } from './database-web.ts';
@@ -12,6 +12,7 @@ export interface Storage {
   database: LocalDatabase;
   library: Library;
   notebook: Notebook;
+  sources: Sources;
   deviceId: string;
   sync: SyncController;
   close(): void;
@@ -31,12 +32,14 @@ export async function openStorage(): Promise<Storage> {
   }
   const notebook = new Notebook(database, deviceId);
   await notebook.purgeExpired().catch((error) => console.warn('The trash was not cleaned', error));
-  const sync = new SyncController(database, library, deviceId, tokenStore());
+  const sources = new Sources(database);
+  const sync = new SyncController(database, sources, deviceId, tokenStore);
   await sync.start().catch((error) => console.warn('The server connection was not restored', error));
   return {
     database,
     library,
     notebook,
+    sources,
     deviceId,
     sync,
     close: () => {

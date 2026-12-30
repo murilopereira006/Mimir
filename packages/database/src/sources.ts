@@ -70,7 +70,8 @@ export class Sources {
 
   /**
    * Records a signed-in account. Adding one that is already known keeps its identity, so what was
-   * learned about its books still applies. The first server added keeps the notes.
+   * learned about its books still applies. Which server keeps the notes is a separate, explicit
+   * choice (`keepNotesOn`).
    */
   async save(account: ServerAccount, name: string): Promise<ServerSource> {
     const existing = await this.find(account);
@@ -88,8 +89,6 @@ export class Sources {
             args: [id, name, account.url, account.username, account.userId, account.serverId, id, at],
           },
     ]);
-    const servers = await this.servers();
-    if (!servers.some((s) => s.sync)) await this.keepNotesOn(id);
     return (await this.servers()).find((s) => s.id === id) as ServerSource;
   }
 
@@ -138,6 +137,21 @@ export class Sources {
       found.set(sha, [...(found.get(sha) ?? []), String(row.source_id)]);
     }
     return found;
+  }
+
+  /** Where one file can be had again, among the servers still connected. */
+  async originsOf(sha256: string): Promise<Origin[]> {
+    const rows = await this.db.query(
+      `SELECT o.* FROM file_origins o JOIN sources s ON s.id = o.source_id
+       WHERE o.sha256 = ? AND s.kind = 'server' AND s.removed_at IS NULL ORDER BY o.seen_at`,
+      [sha256],
+    );
+    return rows.map((row) => ({
+      sha256,
+      sourceId: String(row.source_id),
+      libraryId: String(row.library_id),
+      remoteId: String(row.remote_id),
+    }));
   }
 
   /** Records that the file is on this device. The copy keeps its identifier until it is removed. */

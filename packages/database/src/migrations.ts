@@ -104,6 +104,8 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE file_origins (sha256 TEXT NOT NULL, source_id TEXT NOT NULL REFERENCES sources(id),
       library_id TEXT NOT NULL DEFAULT '', remote_id TEXT NOT NULL DEFAULT '', seen_at INTEGER NOT NULL,
       PRIMARY KEY (sha256, source_id, library_id, remote_id))`,
+    // Books from before origins existed stay the user's own.
+    "INSERT INTO file_origins (sha256, source_id, seen_at) SELECT DISTINCT sha256, 'local', 0 FROM book_files",
     'CREATE TABLE local_copies (sha256 TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, stored_at INTEGER NOT NULL)',
   ],
 ];

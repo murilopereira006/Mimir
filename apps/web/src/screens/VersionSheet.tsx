@@ -41,7 +41,7 @@ export function VersionSheet(props: { storage: Storage; book: Book; onChanged: (
   const picked = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (file) void run(() => addVersion(storage.library, book, file));
+    if (file) void run(() => addVersion(storage, book, file));
   };
 
   return (
