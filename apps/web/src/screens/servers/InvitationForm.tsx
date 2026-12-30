@@ -1,11 +1,11 @@
 /** Accepting or declining an invitation, with an account that exists or one it allows to create. */
 import type { InvitationPreview } from '@mimir/protocol';
-import { ApiError } from '@mimir/sync-client';
+import { ApiError, isUnencrypted } from '@mimir/sync-client';
 import { Button, TextField } from '@mimir/ui';
 import { useState } from 'react';
 import { t } from '../../i18n.ts';
 import { isNative, type Storage } from '../../platform/index.ts';
-import { Password } from './fields.tsx';
+import { Password, PlainWarning } from './fields.tsx';
 import { useAction } from './useAction.ts';
 
 export function InvitationForm({ storage }: { storage: Storage }) {
@@ -16,6 +16,11 @@ export function InvitationForm({ storage }: { storage: Storage }) {
   const [password, setPassword] = useState('');
   const { message, busy, run } = useAction();
   const { sync } = storage;
+  const [acceptedFor, setAcceptedFor] = useState('');
+  const plain = isUnencrypted(address);
+  const acceptedPlain = acceptedFor === address;
+  // The invitation code is a secret too.
+  const allowed = !plain || acceptedPlain;
 
   /** Signs in first; the server of an invitation does not receive notes unless chosen later. */
   const signedIn = async () => {
@@ -25,10 +30,11 @@ export function InvitationForm({ storage }: { storage: Storage }) {
       password,
       deviceName: isNative ? t.deviceAndroid : t.deviceWeb,
       keepNotes: false,
+      acceptedPlain,
     });
     return sync.clientFor(server);
   };
-  const filled = username.trim() && password;
+  const filled = allowed && username.trim() && password;
 
   return (
     <div>
@@ -52,14 +58,15 @@ export function InvitationForm({ storage }: { storage: Storage }) {
         }}
         maxLength={200}
       />
+      {plain && <PlainWarning accepted={acceptedPlain} onChange={(v) => setAcceptedFor(v ? address : '')} />}
       {!offer ? (
         <Button
-          disabled={busy || !address.trim() || !token.trim()}
+          disabled={busy || !address.trim() || !token.trim() || !allowed}
           onClick={() =>
             void run(async () => {
               const info = await sync.test(address);
               if (!info.capabilities?.includes('invitations')) throw new ApiError(400, 'invite-not-found');
-              setOffer(await sync.anonymous(address).previewInvitation(token.trim()));
+              setOffer(await sync.anonymous(address, acceptedPlain).previewInvitation(token.trim()));
               return '';
             })
           }
@@ -105,7 +112,7 @@ export function InvitationForm({ storage }: { storage: Storage }) {
                 onClick={() =>
                   void run(async () => {
                     await sync
-                      .anonymous(address)
+                      .anonymous(address, acceptedPlain)
                       .register({ token: token.trim(), username: username.trim(), password });
                     await signedIn();
                     setOffer(null);

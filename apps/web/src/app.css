@@ -582,6 +582,22 @@ blockquote small {
 .list select {
   min-height: 40px;
 }
+.plain-warning {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid #f59e0b;
+  border-radius: var(--radius);
+}
+.plain-warning strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.plain-warning p {
+  margin: 0;
+}
 .code {
   padding: 10px 12px;
   border-radius: var(--radius);

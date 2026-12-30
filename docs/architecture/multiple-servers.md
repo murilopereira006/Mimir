@@ -10,6 +10,7 @@ one server at a time. Two real servers at once on a phone is **not yet validated
 - A book file is uploaded to the notes server only if the user imported it or it came from that server.
   A book that came from another server is never passed on.
 - Removing a server deletes its session, not books, progress or notes.
+- Plain HTTP is accepted only at a private IP address, after a warning ([ADR 0008](../decisions/0008-lan-http.md)).
 - The browser app has one server, the one that serves it: its session is an HttpOnly cookie.
 
 The server roles in the product are separate: personal sync (implemented), content source

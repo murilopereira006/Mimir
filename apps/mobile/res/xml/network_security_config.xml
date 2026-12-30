@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain HTTP only to the device itself (tests through `adb reverse`); every server needs HTTPS. -->
+<!--
+  A user's server may be plain HTTP at a private IP, and this file cannot describe ranges of
+  addresses. The app's own code enforces the rule: see packages/sync-client/src/address.ts (ADR 0008).
+-->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">localhost</domain>
-        <domain includeSubdomains="false">127.0.0.1</domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

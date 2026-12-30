@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeAddress } from '../src/http.ts';
 import { BOOK, type Device, device, quote, Server, state } from './devices.ts';
 
 /** Two devices that already share a book. */
@@ -226,14 +225,5 @@ describe('synchronization between two devices', () => {
       },
     ]);
     expect(forged.results.map((r) => r.status)).toEqual(['rejected', 'rejected']);
-  });
-});
-
-describe('server address', () => {
-  it('accepts HTTPS, assumes it, and allows plain HTTP only on this machine', () => {
-    expect(normalizeAddress(' mimir.casa:8443/ ')).toBe('https://mimir.casa:8443');
-    expect(normalizeAddress('http://127.0.0.1:3000')).toBe('http://127.0.0.1:3000');
-    expect(normalizeAddress('http://192.168.0.10')).toBeNull();
-    expect(normalizeAddress('não é endereço')).toBeNull();
   });
 });

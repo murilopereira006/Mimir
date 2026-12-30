@@ -1,4 +1,4 @@
-import { Button } from '@mimir/ui';
+import { Button, Icon } from '@mimir/ui';
 import { useId, useState } from 'react';
 import { t } from '../../i18n.ts';
 
@@ -33,6 +33,19 @@ export function Check({
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
+  );
+}
+
+/** Shown before anything secret is sent to an address without encryption. */
+export function PlainWarning({ accepted, onChange }: { accepted: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="plain-warning">
+      <strong>
+        <Icon name="alert" size={18} /> {t.plainTitle}
+      </strong>
+      <p>{t.plainWarning}</p>
+      <Check label={t.plainAccept} checked={accepted} onChange={onChange} />
+    </div>
   );
 }
 

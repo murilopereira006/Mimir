@@ -68,7 +68,7 @@ The Android build also needs JDK 21 and the Android SDK (`ANDROID_HOME`), with p
 npm run apk        # apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-`apps/mobile/android` is generated and not committed. The Android app uses the network only to reach the server you connect it to.
+`apps/mobile/android` is generated and not committed. The Android app uses the network only to reach the server you connect it to: over HTTPS, or, after a warning, over plain HTTP to a private IP address of your own network.
 
 | Path                   | Contents                                                        |
 | ---------------------- | --------------------------------------------------------------- |

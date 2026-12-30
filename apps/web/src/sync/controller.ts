@@ -7,11 +7,13 @@ import type { ServerInfo } from '@mimir/protocol';
 import {
   ApiClient,
   ApiError,
+  isUnencrypted,
   normalizeAddress,
   SyncClient,
   type SyncStatus,
   type TokenStore,
 } from '@mimir/sync-client';
+import { allowLocalNetwork } from '../platform/network.ts';
 import { publications } from '../platform/publications.ts';
 
 export interface SyncState {
@@ -38,6 +40,9 @@ export type ConnectError =
   | 'username-taken'
   | 'already-member'
   | 'owner-required'
+  | 'other-server'
+  | 'unencrypted'
+  | 'local-network'
   | 'invite'
   | 'unknown';
 
@@ -56,6 +61,9 @@ const CODES = [
   'username-taken',
   'already-member',
   'owner-required',
+  'other-server',
+  'unencrypted',
+  'local-network',
 ] as const;
 
 export const connectError = (error: unknown): ConnectError => {
@@ -76,6 +84,13 @@ export interface SignIn {
   deviceName: string;
   /** Send notes and progress to this server. Off unless the user says so. */
   keepNotes: boolean;
+  /** The user read that this address has no encryption and wants to go on. */
+  acceptedPlain: boolean;
+}
+
+/** No password or invitation leaves for an unencrypted address before the user accepts it. */
+function requireConsent(url: string, accepted: boolean): void {
+  if (!accepted && isUnencrypted(url)) throw new ApiError(0, 'unencrypted');
 }
 
 export class SyncController {
@@ -118,7 +133,7 @@ export class SyncController {
   clientFor(server: ServerSource): ApiClient {
     let client = this.clients.get(server.id);
     if (!client || client.base !== server.url) {
-      client = new ApiClient(server.url, this.tokens(server.tokenKey));
+      client = new ApiClient(server.url, this.tokens(server.tokenKey), undefined, server.serverId);
       this.clients.set(server.id, client);
     }
     return client;
@@ -163,6 +178,8 @@ export class SyncController {
   private readonly wake = () => {
     if (document.visibilityState === 'hidden') return;
     this.failures = 0;
+    // Coming back may mean another network.
+    for (const client of this.clients.values()) client.forgetAccess();
     void this.now();
   };
 
@@ -224,21 +241,24 @@ export class SyncController {
   async test(address: string): Promise<ServerInfo> {
     const url = normalizeAddress(address);
     if (!url) throw new ApiError(0, 'address');
+    await allowLocalNetwork(url);
     // A probe carries no session.
     return new ApiClient(url, this.tokens('probe')).server();
   }
 
   /** A client with no session, for what an invitation allows before there is an account. */
-  anonymous(address: string): ApiClient {
+  anonymous(address: string, acceptedPlain: boolean): ApiClient {
     const url = normalizeAddress(address);
     if (!url) throw new ApiError(0, 'address');
+    requireConsent(url, acceptedPlain);
     return new ApiClient(url, this.tokens('probe'));
   }
 
   /** Signs in to a server, adding it when it is new. Other servers are not touched. */
-  async connect({ address, username, password, deviceName, keepNotes }: SignIn): Promise<ServerSource> {
+  async connect({ address, username, password, deviceName, keepNotes, acceptedPlain }: SignIn): Promise<ServerSource> {
     const url = normalizeAddress(address);
     if (!url) throw new ApiError(0, 'address');
+    requireConsent(url, acceptedPlain);
     const info = await this.test(url);
     // The session goes to a slot of its own, known only after the server says who signed in.
     let token: string | null = null;

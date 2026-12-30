@@ -35,9 +35,16 @@ const manifest = 'android/app/src/main/AndroidManifest.xml';
 edit(manifest, 'android:allowBackup="false"', (t) =>
   t.replace('android:allowBackup="true"', 'android:allowBackup="false"'),
 );
-// The app talks to the user's own server, over HTTPS only. Older checkouts had removed the permission.
+// The app talks to the user's own server. Older checkouts had removed the permission.
 const before = readFileSync(manifest, 'utf8');
 writeFileSync(manifest, before.replace(' tools:node="remove"', ''));
+// Android 17 blocks the local network without it; it is only asked for a server on that network.
+edit(manifest, 'ACCESS_LOCAL_NETWORK', (t) =>
+  t.replace(
+    '</manifest>',
+    '    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />\n</manifest>',
+  ),
+);
 edit(manifest, 'networkSecurityConfig', (t) =>
   t.replace('<application', '<application\n        android:networkSecurityConfig="@xml/network_security_config"'),
 );

@@ -295,6 +295,11 @@ export const t = {
   serverHintWeb:
     'Opcional. Entre com a sua conta deste servidor para sincronizar aparelhos. Sem isso, tudo continua funcionando.',
   address: 'Endereço do servidor',
+  plainTitle: 'Conexão sem criptografia',
+  plainWarning:
+    'Sua senha, suas anotações e seus livros passam pela rede sem proteção, e quem estiver na mesma rede pode lê-los. Use só na rede da sua casa. Para usar fora dela, configure HTTPS ou uma VPN com HTTPS.',
+  plainAccept: 'Entendi e quero conectar sem criptografia',
+  unencrypted: 'Sem criptografia',
   username: 'Usuário',
   password: 'Senha',
   deviceName: 'Nome deste aparelho',
@@ -307,7 +312,11 @@ export const t = {
   signOut: 'Sair do servidor',
   connectedAs: (name: string) => `Conectado como ${name}`,
   connectErrors: {
-    address: 'Endereço inválido. Use HTTPS, por exemplo https://mimir.casa.',
+    address:
+      'Endereço não aceito. Use HTTPS (https://mimir.casa). Sem criptografia, só o número IP da rede de casa, como http://192.168.0.10:3000.',
+    'other-server': 'Neste endereço respondeu outro servidor. Nada foi enviado. Confira se você está na rede de casa.',
+    unencrypted: 'Confirme o aviso sobre a conexão sem criptografia.',
+    'local-network': 'Permita o acesso à rede local para conectar a este servidor.',
     unreachable: 'O servidor não respondeu. Confira o endereço, a rede e a VPN.',
     'not-mimir': 'Não há um servidor Mimir neste endereço.',
     version: 'O servidor e o app são de versões incompatíveis. Atualize o mais antigo.',

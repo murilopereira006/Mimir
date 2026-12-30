@@ -19,6 +19,7 @@ import {
   type ServerInfo,
   type Transport,
 } from '@mimir/protocol';
+import { isUnencrypted } from './address.ts';
 
 export class ApiError extends Error {
   constructor(
@@ -44,20 +45,6 @@ export interface TokenStore {
   set(token: string | null): Promise<void>;
 }
 
-/** "mimir.home:8443" becomes "https://mimir.home:8443"; plain HTTP is only for this machine. */
-export function normalizeAddress(input: string): string | null {
-  const text = input.trim();
-  if (!text) return null;
-  try {
-    const url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`);
-    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) return null;
-    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
-  } catch {
-    return null;
-  }
-}
-
 const TIMEOUT_MS = 20_000;
 
 export class ApiClient implements Transport {
@@ -68,7 +55,14 @@ export class ApiClient implements Transport {
     readonly base: string,
     private readonly tokens: TokenStore,
     private readonly request: (url: string, init?: RequestInit) => Promise<Response> = (url, init) => fetch(url, init),
+    /** The `serverId` seen when signing in, checked again before a session crosses plain HTTP. */
+    private readonly serverId: string | null = null,
   ) {}
+
+  /** To be called when the network may have changed: the next call checks the server again. */
+  forgetAccess(): void {
+    this.access = null;
+  }
 
   private async call(path: string, init: RequestInit = {}, timeout = TIMEOUT_MS): Promise<Response> {
     const headers = new Headers(init.headers);
@@ -132,6 +126,11 @@ export class ApiClient implements Transport {
     this.refreshing ??= (async () => {
       const refreshToken = await this.tokens.get();
       if (!this.tokens.web && !refreshToken) throw new ApiError(401, 'signed-out');
+      // On another network the same private address may be someone else's machine. This does not stop
+      // an impostor that copies the identifier; only HTTPS does.
+      if (this.serverId && isUnencrypted(this.base) && (await this.server()).serverId !== this.serverId) {
+        throw new ApiError(503, 'other-server');
+      }
       const response = await this.call('/v1/auth/refresh', this.json(refreshToken ? { refreshToken } : {}));
       if (!response.ok) await this.fail(response);
       const login = (await response.json()) as Login;

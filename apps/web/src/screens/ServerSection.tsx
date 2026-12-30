@@ -1,4 +1,5 @@
 /** The user's servers: the one that keeps the notes and any others that share books. */
+import { isUnencrypted } from '@mimir/sync-client';
 import { Button } from '@mimir/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { t } from '../i18n.ts';
@@ -52,7 +53,11 @@ export function ServerSection({ storage }: { storage: Storage }) {
               <li key={s.id}>
                 <span>
                   {s.name}
-                  <small>{[s.username, s.url, s.sync ? t.keepsNotes : ''].filter(Boolean).join(' · ')}</small>
+                  <small>
+                    {[s.username, s.url, s.sync ? t.keepsNotes : '', isUnencrypted(s.url) ? t.unencrypted : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
                 </span>
                 <Button
                   kind="ghost"

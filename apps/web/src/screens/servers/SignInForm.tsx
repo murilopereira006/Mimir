@@ -1,8 +1,9 @@
+import { isUnencrypted } from '@mimir/sync-client';
 import { Button, TextField } from '@mimir/ui';
 import { type FormEvent, useState } from 'react';
 import { t } from '../../i18n.ts';
 import { isNative, type Storage } from '../../platform/index.ts';
-import { Check, Password } from './fields.tsx';
+import { Check, Password, PlainWarning } from './fields.tsx';
 import { useAction } from './useAction.ts';
 
 interface Props {
@@ -20,6 +21,10 @@ export function SignInForm({ storage, address: known, username: who = '', onDone
   const [password, setPassword] = useState('');
   const [device, setDevice] = useState(isNative ? t.deviceAndroid : t.deviceWeb);
   const [keepNotes, setKeepNotes] = useState(storage.sync.snapshot().servers.length === 0);
+  // What was accepted is one address; typing another asks again.
+  const [acceptedFor, setAcceptedFor] = useState('');
+  const plain = isUnencrypted(address);
+  const acceptedPlain = acceptedFor === address;
   const { message, busy, run } = useAction();
 
   const submit = (event: FormEvent) => {
@@ -31,6 +36,7 @@ export function SignInForm({ storage, address: known, username: who = '', onDone
         password,
         deviceName: device.trim() || t.deviceWeb,
         keepNotes,
+        acceptedPlain,
       });
       onDone();
       return '';
@@ -46,6 +52,7 @@ export function SignInForm({ storage, address: known, username: who = '', onDone
       <TextField label={t.deviceName} value={device} onChange={setDevice} maxLength={80} />
       <Check label={t.keepNotes} checked={keepNotes} onChange={setKeepNotes} />
       <p className="count">{t.keepNotesHint}</p>
+      {plain && <PlainWarning accepted={acceptedPlain} onChange={(v) => setAcceptedFor(v ? address : '')} />}
       <div className="toolbar">
         <Button
           kind="outline"
@@ -60,7 +67,7 @@ export function SignInForm({ storage, address: known, username: who = '', onDone
           {t.testServer}
         </Button>
         <Button
-          disabled={busy || !address.trim() || !username.trim() || !password}
+          disabled={busy || !address.trim() || !username.trim() || !password || (plain && !acceptedPlain)}
           onClick={(e) => e.currentTarget.form?.requestSubmit()}
         >
           {t.signIn}

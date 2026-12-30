@@ -2,7 +2,8 @@
 import type { ServerSource } from '@mimir/database';
 import type { Library } from '@mimir/protocol';
 import type { CatalogEntry, Device } from '@mimir/sync-client';
-import { Button, TextField } from '@mimir/ui';
+import { isUnencrypted } from '@mimir/sync-client';
+import { Button, Icon, TextField } from '@mimir/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { t } from '../../i18n.ts';
 import { importFiles } from '../../importer.ts';
@@ -81,6 +82,11 @@ export function ServerDetail({ storage, server, state, onBack }: Props) {
         <br />
         <small>{server.url}</small>
       </p>
+      {isUnencrypted(server.url) && (
+        <p className="warning">
+          <Icon name="alert" size={18} /> {t.unencrypted}
+        </p>
+      )}
       {keeps && (
         <p className="sync-status" role="status">
           {syncText(state)}
