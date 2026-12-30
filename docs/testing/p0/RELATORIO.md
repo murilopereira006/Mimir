@@ -24,8 +24,16 @@ Data: 29/12/2026. Branch `claude/p0-app` (a partir da `main` local), sem push.
 ## Medidas
 - Pré-cache web: 2153 KiB antes, 2173 KiB depois. APK debug: 11,3 MB.
 
+## S8 (Android 9)
+- APK instalado por cima da versão anterior: livro, posição de leitura, 2 marcações e o comentário
+  continuam; a conexão antiga aparece na lista de servidores, marcada para guardar as anotações; o livro
+  abre. Início a frio em 1,4 s.
+- Visto de passagem, anterior a esta entrega: um percentual vindo da sincronização pode aparecer com três
+  casas (4,219%) até o livro ser aberto.
+
 ## Não validado
-- Nada no S8: nem a atualização por cima da versão instalada, nem o cofre com vários servidores.
+- No S8, sessão autenticada depois da atualização e cofre com vários servidores (o servidor de teste não
+  existe mais).
 - Dois servidores reais ao mesmo tempo; leitor de tela.
 - O ensaio longo de 10.000 sequências não foi repetido.
 
