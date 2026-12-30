@@ -70,17 +70,17 @@ npm run apk        # apps/mobile/android/app/build/outputs/apk/debug/app-debug.a
 
 `apps/mobile/android` is generated and not committed. The Android app uses the network only to reach the server you connect it to.
 
-| Path                | Contents                                                        |
-| ------------------- | --------------------------------------------------------------- |
-| `apps/web`          | React app and PWA                                               |
-| `apps/mobile`       | Capacitor shell and the SQLite plugin                           |
-| `packages/core`     | Text model, progress and reading rules, with no framework       |
-| `packages/database` | Schema, migrations and library queries                          |
-| `packages/sync-client` | Device side of synchronization and the server API client       |
-| `packages/protocol` | Server contract, copied from Mimir-server                       |
-| `packages/narration` | Narration contracts, no implementation yet                     |
-| `packages/reader`   | EPUB validation, sanitizing and the vendored foliate-js adapter |
-| `packages/ui`       | Design tokens and base components                               |
+| Path                   | Contents                                                        |
+| ---------------------- | --------------------------------------------------------------- |
+| `apps/web`             | React app and PWA                                               |
+| `apps/mobile`          | Capacitor shell and the SQLite plugin                           |
+| `packages/core`        | Text model, progress and reading rules, with no framework       |
+| `packages/database`    | Schema, migrations and library queries                          |
+| `packages/sync-client` | Device side of synchronization and the server API client        |
+| `packages/protocol`    | Server contract, copied from Mimir-server                       |
+| `packages/narration`   | Narration contracts, no implementation yet                      |
+| `packages/reader`      | EPUB validation, sanitizing and the vendored foliate-js adapter |
+| `packages/ui`          | Design tokens and base components                               |
 
 ## Contributing
 
