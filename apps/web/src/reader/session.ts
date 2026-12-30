@@ -19,7 +19,9 @@ const IDLE_MS = 5 * 60_000;
 export class ReadingSessionController {
   private readonly tracker = new ReadingTracker();
   private readonly total: number;
-  private queue: Promise<unknown> = Promise.resolve();
+  /** The newest position not yet handed to the database. */
+  private unsaved: Progress | null = null;
+  private saving = false;
   private startedAt: number;
   private lastActivity: number;
   private activeMs = 0;
@@ -99,18 +101,32 @@ export class ReadingSessionController {
     this.onProgress(this.progress, askFinished);
   }
 
-  /** Writes are applied in order; a failure is reported and does not stop the next one. */
+  /**
+   * One write at a time, and only the newest position waits: each snapshot holds everything before it,
+   * so turning pages faster than the disk writes builds no backlog that closing the app could lose.
+   */
   private save(): void {
-    const snapshot = this.progress;
-    this.enqueue(() => this.library.saveProgress(snapshot));
+    this.unsaved = this.progress;
+    if (!this.saving) this.writeNext();
   }
 
-  private enqueue(task: () => Promise<unknown>): void {
-    this.queue = this.queue.then(task).catch((error) => console.error('Progress was not saved', error));
+  private writeNext(): void {
+    this.saving = this.unsaved !== null;
+    if (this.saving) void this.flush().finally(() => this.writeNext());
+  }
+
+  /** Hands the waiting position to the database now; it applies calls in the order it gets them. */
+  private flush(): Promise<void> {
+    const snapshot = this.unsaved;
+    if (!snapshot) return Promise.resolve();
+    this.unsaved = null;
+    return this.library.saveProgress(snapshot).catch((error) => console.error('Progress was not saved', error));
   }
 
   /** The app went to the background or the book was closed. */
   pause(): void {
+    // The next screen, or the system closing the app, must not come before the last position.
+    void this.flush();
     this.tracker.setActive(false, this.now());
     this.touch();
     if (this.activeMs >= 1000) {
@@ -123,7 +139,7 @@ export class ReadingSessionController {
         fromOffset: this.fromOffset,
         toOffset: this.progress.offset,
       };
-      this.enqueue(() => this.library.addSession(session));
+      this.library.addSession(session).catch((error) => console.error('The session was not saved', error));
     }
     this.activeMs = 0;
   }
