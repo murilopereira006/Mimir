@@ -1,5 +1,5 @@
 import type { Library, Progress } from '@mimir/database';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ReadingSessionController } from '../src/reader/session.ts';
 
 const text = 'palavra '.repeat(1000);
@@ -72,6 +72,8 @@ describe('saving the reading position on a slow disk', () => {
   });
 
   it('keeps saving after a write fails', async () => {
+    // The failure is meant; its report would read as a real one in the log.
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
     const written: number[] = [];
     const library = {
       saveProgress: async (p: Progress) => {
@@ -84,5 +86,7 @@ describe('saving the reading position on a slow disk', () => {
     await new Promise((resolve) => setTimeout(resolve));
     show(100);
     expect(written).toEqual([0, 100]);
+    expect(reported).toHaveBeenCalledWith('Progress was not saved', expect.any(Error));
+    reported.mockRestore();
   });
 });
