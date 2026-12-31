@@ -53,7 +53,7 @@ export class Sources {
 
   async servers(): Promise<ServerSource[]> {
     const rows = await this.db.query(
-      "SELECT * FROM sources WHERE kind = 'server' AND removed_at IS NULL ORDER BY added_at, id",
+      "SELECT * FROM sources WHERE kind = 'server' AND removed_at IS NULL ORDER BY added_at, rowid",
     );
     return rows.map(toServer);
   }

@@ -51,6 +51,14 @@ describe('server sources', () => {
     expect((await sources.servers()).map((s) => s.sync)).toEqual([false, true]);
   });
 
+  it('lists servers in the order they were added, also within one millisecond', async () => {
+    const { db } = await open();
+    const sources = new Sources(db, () => 1000);
+    const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    for (const name of names) await sources.save(account(`https://${name}`, name), name);
+    expect((await sources.servers()).map((s) => s.name)).toEqual(names);
+  });
+
   it('recognizes an account again after removal and after a change of address', async () => {
     const { sources } = await open();
     const first = await sources.save(account('https://casa', 's1'), 'Casa');
